@@ -1,0 +1,8 @@
+import_formatter:
+  priority_imports:
+    # Vanilla has its own "AnimationState" class (net.minecraft.world.entity), which collides
+    # by simple name with GeckoLib's "AnimationState" (software.bernie.geckolib.core.animation)
+    # used in animation controller predicates. When both are on the classpath, MCreator's import
+    # formatter can't tell which one a bare "AnimationState" reference means and errors with
+    # "reference to AnimationState is ambiguous". Pin the simple name to GeckoLib's package.
+    AnimationState: software.bernie.geckolib.core.animation

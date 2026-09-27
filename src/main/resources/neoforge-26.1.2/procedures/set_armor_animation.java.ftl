@@ -1,6 +1,6 @@
 <#--
- # Play GeckoLib armor procedure animation via CUSTOM_DATA geckoAnim.
- # ArmorAnimationFactory applies it client-side each player tick.
+ # Play GeckoLib armor procedure animation via CUSTOM_DATA geckoAnim. armor.java.ftl's
+ # procedurePredicate reads this tag straight off the rendered ItemStack every frame.
 -->
 <#include "mcitems.ftl">
 if (${mappedMCItemToItem(input$item)} instanceof ${((field$name)?replace("CUSTOM:", ""))?replace("_", "")}Item armor && armor instanceof GeoItem) {

@@ -4,6 +4,7 @@
 
 package ${package}.item;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -16,7 +17,9 @@ import com.geckolib.animatable.instance.AnimatableInstanceCache;
 import com.geckolib.animatable.manager.AnimatableManager;
 import com.geckolib.animation.AnimationController;
 import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.LoopType;
 import com.geckolib.animation.object.PlayState;
+import com.geckolib.animation.state.AnimationPoint;
 import com.geckolib.animation.state.AnimationTest;
 import com.geckolib.renderer.GeoArmorRenderer;
 import com.geckolib.util.GeckoLibUtil;
@@ -28,7 +31,13 @@ import ${package}.client.renderer.${name}ArmorRenderer;
 
 public abstract class ${name}Item extends Item implements GeoItem {
 	private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
-	public String animationprocedure = "empty";
+
+	<#-- Per-stack, keyed by GeoItem's own per-ItemStack id - NOT a plain instance field.
+	     Items are singletons (one Java object per armor slot type, shared by every wearer),
+	     so a plain field here would let one player's animation trigger bleed into every
+	     other stack of the same armor piece. The requested animation itself lives directly
+	     on the ItemStack's own CustomData ("geckoAnim"), so it needs no such map. -->
+	private final Map<Long, String> prevProcedureAnim = new HashMap<>();
 
 	public static final ArmorMaterial ARMOR_MATERIAL = new ArmorMaterial(
 		${data.maxDamage},
@@ -144,8 +153,16 @@ public abstract class ${name}Item extends Item implements GeoItem {
 
 	private static final String IDLE_ANIMATION = "${data.idle!""}";
 
+	/** The requested one-shot animation, straight off the rendered stack's own data - never a shared field. */
+	private static String readGeckoAnim(@Nullable ItemStack stack) {
+		if (stack == null)
+			return "empty";
+		String animation = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getStringOr("geckoAnim", "");
+		return animation.isEmpty() ? "empty" : animation;
+	}
+
 	private PlayState predicate(AnimationTest<${name}Item> event) {
-		if (!this.animationprocedure.equals("empty"))
+		if (!readGeckoAnim(event.getData(${name}ArmorRenderer.STACK)).equals("empty"))
 			return PlayState.STOP;
 
 		// No idle name configured — render static armor (limb poses still apply)
@@ -193,30 +210,35 @@ public abstract class ${name}Item extends Item implements GeoItem {
 		</#if>
 	}
 
-	String prevAnim = "empty";
 	private PlayState procedurePredicate(AnimationTest<${name}Item> event) {
+		ItemStack armorStack = event.getData(${name}ArmorRenderer.STACK);
+		long stackId = armorStack == null ? 0L : GeoItem.getId(armorStack);
+		String animationprocedure = readGeckoAnim(armorStack);
+		String prevAnim = prevProcedureAnim.getOrDefault(stackId, "empty");
+
 		// Guard blank procedure names — same GeckoLib empty-animation crash
-		if (this.animationprocedure == null || this.animationprocedure.isBlank() || this.animationprocedure.equals("empty")) {
-			prevAnim = "empty";
+		if (animationprocedure.isBlank() || animationprocedure.equals("empty")) {
+			prevProcedureAnim.put(stackId, "empty");
 			return PlayState.STOP;
 		}
 
-		boolean shouldPlay = event.controller().hasAnimationFinished()
-				|| !this.animationprocedure.equals(prevAnim);
+		boolean shouldPlay = hasPlayOnceAnimationFinished(event.controller())
+				|| !animationprocedure.equals(prevAnim);
 
 		if (shouldPlay) {
-			if (!this.animationprocedure.equals(prevAnim))
+			if (!animationprocedure.equals(prevAnim))
 				event.controller().reset();
-			event.controller().setAnimation(RawAnimation.begin().thenPlay(this.animationprocedure));
-			if (event.controller().hasAnimationFinished()) {
-				this.animationprocedure = "empty";
+			event.controller().setAnimation(RawAnimation.begin().thenPlay(animationprocedure));
+			if (hasPlayOnceAnimationFinished(event.controller())) {
+				animationprocedure = "empty";
+				CustomData.update(DataComponents.CUSTOM_DATA, armorStack, tag -> tag.putString("geckoAnim", ""));
 				event.controller().reset();
 			}
 
 			LivingEntity entity = event.getData(${name}ArmorRenderer.WEARER);
 
 			if (entity instanceof ArmorStand) {
-				prevAnim = this.animationprocedure;
+				prevProcedureAnim.put(stackId, animationprocedure);
 				return PlayState.CONTINUE;
 			}
 
@@ -247,17 +269,67 @@ public abstract class ${name}Item extends Item implements GeoItem {
 			<#if data.enableHelmet>
 			${JavaModName}Items.${(registryname)?upper_case}_HELMET.get()
 			</#if>));
-			prevAnim = this.animationprocedure;
+			prevProcedureAnim.put(stackId, animationprocedure);
 			return isWearingAll ? PlayState.CONTINUE : PlayState.STOP;
 			<#else>
-			prevAnim = this.animationprocedure;
+			prevProcedureAnim.put(stackId, animationprocedure);
 			return PlayState.CONTINUE;
 			</#if>
 		}
 
-		prevAnim = this.animationprocedure;
+		prevProcedureAnim.put(stackId, animationprocedure);
 		return PlayState.CONTINUE;
 	}
+
+	<#-- GeckoLib 5 holds an animation on its last frame by pinning the timeline to the
+	     animation's end, so hasAnimationFinished() is true the whole time it is held (GeckoLib 4
+	     pauses it instead), and also for a moment at every cycle boundary of a looping one.
+	     Only a play-once animation should hand back to idle - otherwise a held animation snaps
+	     back the moment it reaches its last frame. thenPlay() queues LoopType.DEFAULT, so the
+	     animation JSON's own loop type decides. -->
+	private static boolean hasPlayOnceAnimationFinished(AnimationController<?> controller) {
+		if (!controller.hasAnimationFinished())
+			return false;
+		AnimationPoint point = controller.getCurrentAnimationPoint();
+		if (point == null)
+			return true;
+		LoopType loopType = point.loopType() == LoopType.DEFAULT ? point.animation().loopType() : point.loopType();
+		return loopType != LoopType.HOLD_ON_LAST_FRAME && loopType != LoopType.LOOP;
+	}
+
+	<#if data.getValidAnimationStates()?has_content>
+	/**
+	 * Level-based alternative to the one-shot {@code procedurePredicate}: holds the
+	 * animation mapped to the state currently stored on the rendered item's own data,
+	 * so a tick procedure only ever has to write the state once instead of re-driving
+	 * setControllerAnimation-style triggers every tick.
+	 */
+	private String stateAnimationFor(int state) {
+		<#list data.getValidAnimationStates() as entry>
+		if (state == ${entry.state}) return "${JavaConventions.escapeStringForJava(entry.animation)}";
+		</#list>
+		return "empty";
+	}
+
+	String prevState = "empty";
+	private PlayState statePredicate(AnimationTest<${name}Item> event) {
+		ItemStack stack = event.getData(${name}ArmorRenderer.STACK);
+		int state = stack == null ? 0 : stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getInt("GeckoLibArmorState");
+		String animation = stateAnimationFor(state);
+
+		if (animation.equals("empty")) {
+			prevState = "empty";
+			return PlayState.STOP;
+		}
+
+		if (!animation.equals(prevState))
+			event.controller().reset();
+
+		event.controller().setAnimation(RawAnimation.begin().thenLoop(animation));
+		prevState = animation;
+		return PlayState.CONTINUE;
+	}
+	</#if>
 
 	@Override
 	public void registerControllers(AnimatableManager.ControllerRegistrar data) {
@@ -265,6 +337,9 @@ public abstract class ${name}Item extends Item implements GeoItem {
 		// instead of crashing in AnimationTimeline.create (getLast on empty stages).
 		data.add(new AnimationController<>("controller", 0, this::predicate));
 		data.add(new AnimationController<>("procedureController", 0, this::procedurePredicate));
+		<#if data.getValidAnimationStates()?has_content>
+		data.add(new AnimationController<>("stateController", 0, this::statePredicate));
+		</#if>
 	}
 
 	@Override

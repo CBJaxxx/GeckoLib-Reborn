@@ -38,6 +38,7 @@ import net.nerdypuzzle.geckolib.element.types.AnimatedArmor;
 import net.nerdypuzzle.geckolib.element.types.GeckolibElement;
 import net.nerdypuzzle.geckolib.parts.GeomodelRenderer;
 import net.nerdypuzzle.geckolib.parts.PluginModelActions;
+import net.nerdypuzzle.geckolib.parts.armor_state_list.JArmorStateList;
 import net.nerdypuzzle.geckolib.parts.RefactoredSystemsICopyPastedBecauseIWasTooBloodyLazyToActuallyProperlyReplace;
 import net.nerdypuzzle.geckolib.parts.WTextureComboBoxRenderer;
 import org.apache.logging.log4j.LogManager;
@@ -110,6 +111,8 @@ public class AnimatedArmorGUI extends ModElementGUI<AnimatedArmor> implements Ge
     private ProcedureSelector onLeggingsTick;
     private ProcedureSelector onBootsTick;
 
+    private JArmorStateList animationStates;
+
     private final TabListField creativeTabs = new TabListField(mcreator);
 
     private final ValidationGroup group1page = new ValidationGroup();
@@ -159,9 +162,13 @@ public class AnimatedArmorGUI extends ModElementGUI<AnimatedArmor> implements Ge
 
         repairItems = new MCItemListField(mcreator, ElementUtil::loadBlocksAndItems);
 
+        animationStates = new JArmorStateList(mcreator, this);
+        animationStates.setToolTipText(L10N.t("elementgui.animatedarmor.animation_states_help"));
+
         JPanel pane2 = new JPanel(new BorderLayout(10, 10));
         JPanel pane5 = new JPanel(new BorderLayout(10, 10));
         JPanel pane4 = new JPanel(new BorderLayout(0, 0));
+        JPanel pane6 = new JPanel(new BorderLayout(10, 10));
 
         helmetName.setPreferredSize(new Dimension(350, 36));
         bodyName.setPreferredSize(new Dimension(350, 36));
@@ -489,7 +496,7 @@ public class AnimatedArmorGUI extends ModElementGUI<AnimatedArmor> implements Ge
         ComponentUtils.deriveFont(this.armorTextureFile, 16.0F);
 
         JButton importmobtexture = new JButton(UIRES.get("18px.add"));
-        importmobtexture.setToolTipText(L10N.t("elementgui.ranged_item.bullet_model_tooltip", new Object[0]));
+        importmobtexture.setToolTipText(L10N.t("elementgui.animatedarmor.armor_texture_import", new Object[0]));
         importmobtexture.setOpaque(false);
         importmobtexture.addActionListener((e) -> {
             TextureImportDialogs.importMultipleTextures(this.mcreator, TextureType.ITEM);
@@ -570,6 +577,9 @@ public class AnimatedArmorGUI extends ModElementGUI<AnimatedArmor> implements Ge
         pane4.add("Center", PluginPanelUtils.totalCenterInPanel(events));
         pane4.setOpaque(false);
 
+        pane6.add("Center", animationStates);
+        pane6.setOpaque(false);
+
         geoModel.setValidator(new Validator() {
             @Override public ValidationResult validate() {
                 if (geoModel.getSelectedItem() == null || geoModel.getSelectedItem().equals(""))
@@ -588,6 +598,7 @@ public class AnimatedArmorGUI extends ModElementGUI<AnimatedArmor> implements Ge
         addPage(L10N.t("elementgui.common.page_visual"), pane2).validate(group1page);
         addPage(L10N.t("elementgui.common.page_properties"), pane5);
         addPage(L10N.t("elementgui.common.page_triggers"), pane4);
+        addPage(L10N.t("elementgui.animatedarmor.animation_states_page"), pane6);
         addPage(L10N.t("elementgui.animatedarmor.geckolib_properties"), pane3).validate(group2page);
 
         if (!isEditingMode()) {
@@ -687,6 +698,7 @@ public class AnimatedArmorGUI extends ModElementGUI<AnimatedArmor> implements Ge
         onBodyTick.setSelectedProcedure(armor.onBodyTick);
         onLeggingsTick.setSelectedProcedure(armor.onLeggingsTick);
         onBootsTick.setSelectedProcedure(armor.onBootsTick);
+        animationStates.setEntries(armor.animationStates == null ? List.of() : armor.animationStates);
         enableHelmet.setSelected(armor.enableHelmet);
         enableBody.setSelected(armor.enableBody);
         enableLeggings.setSelected(armor.enableLeggings);
@@ -761,6 +773,7 @@ public class AnimatedArmorGUI extends ModElementGUI<AnimatedArmor> implements Ge
         armor.onBodyTick = onBodyTick.getSelectedProcedure();
         armor.onLeggingsTick = onLeggingsTick.getSelectedProcedure();
         armor.onBootsTick = onBootsTick.getSelectedProcedure();
+        armor.animationStates = animationStates.getEntries();
         armor.creativeTabs = creativeTabs.getListElements();
         armor.armorTextureFile = (String)this.armorTextureFile.getSelectedItem();
         armor.maxDamage = (int) maxDamage.getValue();

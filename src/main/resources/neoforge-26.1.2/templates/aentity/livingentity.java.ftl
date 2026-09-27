@@ -23,7 +23,7 @@ import com.geckolib.animation.RawAnimation;
 import com.geckolib.animation.object.LoopType;
 import com.geckolib.animation.object.PlayState;
 import com.geckolib.animation.state.AnimationTest;
-import com.geckolib.animation.state.AnimationTimeline;
+import com.geckolib.animation.state.AnimationPoint;
 import com.geckolib.util.GeckoLibUtil;
 
 <#assign extendsClass = "PathfinderMob">
@@ -1191,11 +1191,11 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 
 	String prevAnim = "empty";
 	private PlayState procedurePredicate(AnimationTest<${name}Entity> event) {
-		if (!animationprocedure.equals("empty") && event.controller().hasAnimationFinished() || (!this.animationprocedure.equals(prevAnim) && !this.animationprocedure.equals("empty"))) {
+		if (!animationprocedure.equals("empty") && hasPlayOnceAnimationFinished(event.controller()) || (!this.animationprocedure.equals(prevAnim) && !this.animationprocedure.equals("empty"))) {
 			if (!this.animationprocedure.equals(prevAnim))
 				event.controller().reset();
 			event.controller().setAnimation(RawAnimation.begin().thenPlay(this.animationprocedure));
-			if (event.controller().hasAnimationFinished()) {
+			if (hasPlayOnceAnimationFinished(event.controller())) {
 				this.animationprocedure = "empty";
 				event.controller().reset();
 			}
@@ -1207,29 +1207,21 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 		return PlayState.CONTINUE;
 	}
 
-	<#if data.getValidControllers()?has_content>
-	/**
-	 * Whether the animation currently queued on this controller loops.
-	 *
-	 * <p>hasAnimationFinished() is also true for a moment at every cycle boundary of a
-	 * looping animation, so a controller must not be released there - doing so drops the
-	 * pose for a frame before the next request restores it. thenPlay() queues
-	 * LoopType.DEFAULT and AnimationTimeline keeps that value unresolved, so the baked
-	 * animation's own loop type (the "loop" flag from the animation JSON) decides.
-	 */
-	private static boolean currentAnimationLoops(AnimationController<?> controller) {
-		AnimationTimeline timeline = controller.getTimeline();
-		if (timeline == null)
+	<#-- GeckoLib 5 holds an animation on its last frame by pinning the timeline to the
+	     animation's end, so hasAnimationFinished() is true the whole time it is held (GeckoLib 4
+	     pauses it instead), and also for a moment at every cycle boundary of a looping one.
+	     Only a play-once animation should hand back to idle - otherwise a held animation snaps
+	     back the moment it reaches its last frame. thenPlay() queues LoopType.DEFAULT, so the
+	     animation JSON's own loop type decides. -->
+	private static boolean hasPlayOnceAnimationFinished(AnimationController<?> controller) {
+		if (!controller.hasAnimationFinished())
 			return false;
-		AnimationTimeline.Stage stage = timeline.getAnimationStage(controller.getCurrentTimelineTime());
-		if (stage == null)
-			return false;
-		LoopType loopType = stage.loopType();
-		if (loopType == LoopType.DEFAULT && stage.animation() != null)
-			loopType = stage.animation().loopType();
-		return loopType == LoopType.LOOP;
+		AnimationPoint point = controller.getCurrentAnimationPoint();
+		if (point == null)
+			return true;
+		LoopType loopType = point.loopType() == LoopType.DEFAULT ? point.animation().loopType() : point.loopType();
+		return loopType != LoopType.HOLD_ON_LAST_FRAME && loopType != LoopType.LOOP;
 	}
-	</#if>
 
 	<#-- One predicate per custom controller: start what a procedure requested, hold a
 	     looping animation indefinitely, and release the controller once a one-shot has
@@ -1247,7 +1239,7 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 			this.prevAnim_${ctrl.name} = this.animation_${ctrl.name};
 			return PlayState.CONTINUE;
 		}
-		if (event.controller().hasAnimationFinished() && !currentAnimationLoops(event.controller())) {
+		if (hasPlayOnceAnimationFinished(event.controller())) {
 			this.animation_${ctrl.name} = "empty";
 			this.prevAnim_${ctrl.name} = "empty";
 			event.controller().reset();

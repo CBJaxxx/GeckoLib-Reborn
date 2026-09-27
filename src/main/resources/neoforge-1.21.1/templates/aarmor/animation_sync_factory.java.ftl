@@ -1,50 +1,9 @@
 package ${package}.init;
 
-@EventBusSubscriber
+<#-- Used to relay the geckoAnim tag into a shared Item-instance field once per player tick,
+     but that field is shared by every wearer of the same armor piece (Items are singletons),
+     so two players triggering different animations on the same helmet would stomp on each
+     other's state. armor.java.ftl's procedurePredicate now reads the geckoAnim tag straight
+     off the rendered ItemStack instead, so nothing needs relaying here anymore. -->
 public class ArmorAnimationFactory {
-
-	@SubscribeEvent
-	public static void animatedArmors(PlayerTickEvent.Post event) {
-    	String animation = "";
-		if(event.getEntity().getItemBySlot(EquipmentSlot.HEAD).getItem() != (ItemStack.EMPTY).getItem() && event.getEntity().getItemBySlot(EquipmentSlot.HEAD).getItem() instanceof GeoItem) {
-			if (!event.getEntity().getItemBySlot(EquipmentSlot.HEAD).getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getString("geckoAnim").equals("")) {
-				animation = event.getEntity().getItemBySlot(EquipmentSlot.HEAD).getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getString("geckoAnim");
-				CustomData.update(DataComponents.CUSTOM_DATA, event.getEntity().getItemBySlot(EquipmentSlot.HEAD), tag -> tag.putString("geckoAnim", ""));
-				<#list animatedarmors as aarmor>
-				if (event.getEntity().getItemBySlot(EquipmentSlot.HEAD).getItem() instanceof ${aarmor.getModElement().getName()}Item animatable && event.getEntity().level().isClientSide())
-					animatable.animationprocedure = animation;
-				</#list>
-			}
-		}
-		if(event.getEntity().getItemBySlot(EquipmentSlot.CHEST).getItem() != (ItemStack.EMPTY).getItem() && event.getEntity().getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof GeoItem) {
-			if (!event.getEntity().getItemBySlot(EquipmentSlot.CHEST).getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getString("geckoAnim").equals("")) {
-				animation = event.getEntity().getItemBySlot(EquipmentSlot.CHEST).getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getString("geckoAnim");
-				CustomData.update(DataComponents.CUSTOM_DATA, event.getEntity().getItemBySlot(EquipmentSlot.CHEST), tag -> tag.putString("geckoAnim", ""));
-				<#list animatedarmors as aarmor>
-				if (event.getEntity().getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof ${aarmor.getModElement().getName()}Item animatable && event.getEntity().level().isClientSide())
-					animatable.animationprocedure = animation;
-				</#list>
-			}
-		}
-		if(event.getEntity().getItemBySlot(EquipmentSlot.LEGS).getItem() != (ItemStack.EMPTY).getItem() && event.getEntity().getItemBySlot(EquipmentSlot.LEGS).getItem() instanceof GeoItem) {
-			if (!event.getEntity().getItemBySlot(EquipmentSlot.LEGS).getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getString("geckoAnim").equals("")) {
-				animation = event.getEntity().getItemBySlot(EquipmentSlot.LEGS).getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getString("geckoAnim");
-				CustomData.update(DataComponents.CUSTOM_DATA, event.getEntity().getItemBySlot(EquipmentSlot.HEAD), tag -> tag.putString("geckoAnim", ""));
-				<#list animatedarmors as aarmor>
-				if (event.getEntity().getItemBySlot(EquipmentSlot.LEGS).getItem() instanceof ${aarmor.getModElement().getName()}Item animatable && event.getEntity().level().isClientSide())
-					animatable.animationprocedure = animation;
-				</#list>
-			}
-		}
-		if(event.getEntity().getItemBySlot(EquipmentSlot.FEET).getItem() != (ItemStack.EMPTY).getItem() && event.getEntity().getItemBySlot(EquipmentSlot.FEET).getItem() instanceof GeoItem) {
-			if (!event.getEntity().getItemBySlot(EquipmentSlot.FEET).getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getString("geckoAnim").equals("")) {
-				animation = event.getEntity().getItemBySlot(EquipmentSlot.FEET).getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getString("geckoAnim");
-				CustomData.update(DataComponents.CUSTOM_DATA, event.getEntity().getItemBySlot(EquipmentSlot.FEET), tag -> tag.putString("geckoAnim", ""));
-				<#list animatedarmors as aarmor>
-				if (event.getEntity().getItemBySlot(EquipmentSlot.FEET).getItem() instanceof ${aarmor.getModElement().getName()}Item animatable && event.getEntity().level().isClientSide())
-					animatable.animationprocedure = animation;
-				</#list>
-			}
-	    }
-	}
 }

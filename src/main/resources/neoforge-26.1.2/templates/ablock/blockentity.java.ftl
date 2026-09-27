@@ -9,7 +9,9 @@ import com.geckolib.animatable.GeoBlockEntity;
 import com.geckolib.animatable.instance.AnimatableInstanceCache;
 import com.geckolib.animatable.manager.AnimatableManager;
 import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.state.AnimationPoint;
 import com.geckolib.animation.state.AnimationTest;
+import com.geckolib.animation.object.LoopType;
 import com.geckolib.animation.object.PlayState;
 import com.geckolib.animation.RawAnimation;
 import com.geckolib.util.GeckoLibUtil;
@@ -43,14 +45,33 @@ public class ${name}TileEntity extends RandomizableContainerBlockEntity implemen
 	}
 
 	String prevAnim = "0";
+	boolean resumedAfterLoad = false;
+	boolean needsInstantResume = false;
 	private PlayState procedurePredicate(AnimationTest<${name}TileEntity> state) {
 		String animationprocedure = ("" + this.getBlockState().getValue(${name}Block.ANIMATION));
-		if ((!animationprocedure.equals("0") && state.controller().hasAnimationFinished())
+
+		<#-- GeckoLib keeps no record of playback position outside this in-memory controller, so
+		     a block entity reconstructed from disk (e.g. rejoining the world) has no idea a
+		     non-idle animation was already played through and held before. GeckoLib 5's
+		     setAnimationTime(double) clamps to the current stage's own end time, so passing an
+		     arbitrarily large value jumps straight to the held last frame - a real seek, not a
+		     fast-forward. It's deferred one call because the timeline isn't built until after
+		     the call that starts the animation. -->
+		if (!resumedAfterLoad) {
+			resumedAfterLoad = true;
+			if (!animationprocedure.equals("0"))
+				needsInstantResume = true;
+		} else if (needsInstantResume) {
+			needsInstantResume = false;
+			state.controller().setAnimationTime(1_000_000.0);
+		}
+
+		if ((!animationprocedure.equals("0") && hasPlayOnceAnimationFinished(state.controller()))
 				|| (!animationprocedure.equals(prevAnim) && !animationprocedure.equals("0"))) {
 			if (!animationprocedure.equals(prevAnim))
 				state.controller().reset();
 			state.controller().setAnimation(RawAnimation.begin().thenPlay(animationprocedure));
-			if (state.controller().hasAnimationFinished()) {
+			if (hasPlayOnceAnimationFinished(state.controller())) {
 				if (this.getBlockState().getBlock().getStateDefinition().getProperty("animation") instanceof IntegerProperty _integerProp)
 					level.setBlock(this.getBlockPos(), this.getBlockState().setValue(_integerProp, 0), 3);
 				state.controller().reset();
@@ -61,6 +82,22 @@ public class ${name}TileEntity extends RandomizableContainerBlockEntity implemen
 		}
 		prevAnim = animationprocedure;
 		return PlayState.CONTINUE;
+	}
+
+	<#-- GeckoLib 5 holds an animation on its last frame by pinning the timeline to the
+	     animation's end, so hasAnimationFinished() is true the whole time it is held (GeckoLib 4
+	     pauses it instead), and also for a moment at every cycle boundary of a looping one.
+	     Only a play-once animation should hand back to idle - otherwise a held animation snaps
+	     back the moment it reaches its last frame. thenPlay() queues LoopType.DEFAULT, so the
+	     animation JSON's own loop type decides. -->
+	private static boolean hasPlayOnceAnimationFinished(AnimationController<?> controller) {
+		if (!controller.hasAnimationFinished())
+			return false;
+		AnimationPoint point = controller.getCurrentAnimationPoint();
+		if (point == null)
+			return true;
+		LoopType loopType = point.loopType() == LoopType.DEFAULT ? point.animation().loopType() : point.loopType();
+		return loopType != LoopType.HOLD_ON_LAST_FRAME && loopType != LoopType.LOOP;
 	}
 
 	@Override

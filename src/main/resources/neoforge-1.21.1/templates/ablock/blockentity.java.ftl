@@ -38,8 +38,22 @@ public class ${name}TileEntity extends RandomizableContainerBlockEntity implemen
 	}
 
     String prevAnim = "0";
+    boolean resumedAfterLoad = false;
 	private PlayState procedurePredicate(AnimationState event) {
 	    String animationprocedure = ("" + this.getBlockState().getValue(${name}Block.ANIMATION));
+
+	    <#-- GeckoLib keeps no record of playback position outside this in-memory controller,
+	         so a block entity reconstructed from disk (e.g. rejoining the world) has no idea
+	         a non-idle animation was already played through and held before, and would replay
+	         it from frame 0. Instead the controller jumps straight to the animation's end the
+	         moment it starts running (see ResumableAnimationController), so a held animation is
+	         already on its last frame the first time it is drawn. -->
+	    if (!resumedAfterLoad) {
+	        resumedAfterLoad = true;
+	        if (!animationprocedure.equals("0") && event.getController() instanceof ResumableAnimationController resumable)
+	            resumable.skipToEndOnStart();
+	    }
+
 		if (!animationprocedure.equals("0") && event.getController().getAnimationState() == AnimationController.State.STOPPED || (!animationprocedure.equals(prevAnim) && !animationprocedure.equals("0"))) {
 		    if (!animationprocedure.equals(prevAnim))
                 event.getController().forceAnimationReset();
@@ -60,7 +74,38 @@ public class ${name}TileEntity extends RandomizableContainerBlockEntity implemen
 	@Override
 	public void registerControllers(AnimatableManager.ControllerRegistrar data) {
 		data.add(new AnimationController<${name}TileEntity>(this, "controller", 0, this::predicate));
-		data.add(new AnimationController<${name}TileEntity>(this, "procedurecontroller", 0, this::procedurePredicate));
+		data.add(new ResumableAnimationController(this, "procedurecontroller", 0, this::procedurePredicate));
+	}
+
+	<#-- Speeding the controller up can't do this: its time is speed * (now - start), so the speed
+	     scales all elapsed time and putting it back to 1 rewinds the animation. Moving the start
+	     back by the animation's length is a real seek, after which time runs normally - a held
+	     animation stays on its last frame, a looping one carries on looping. -->
+	private static class ResumableAnimationController extends AnimationController<${name}TileEntity> {
+		private boolean skipToEndPending = false;
+
+		ResumableAnimationController(${name}TileEntity animatable, String name, int transitionTickTime, AnimationStateHandler<${name}TileEntity> animationHandler) {
+			super(animatable, name, transitionTickTime, animationHandler);
+		}
+
+		void skipToEndOnStart() {
+			this.skipToEndPending = true;
+		}
+
+		@Override
+		protected double adjustTick(double tick) {
+			double adjustedTick = super.adjustTick(tick);
+			if (this.skipToEndPending && this.animationState == State.RUNNING && this.currentAnimation != null) {
+				this.skipToEndPending = false;
+				double speed = this.animationSpeedModifier.apply(this.animatable);
+				if (speed > 0) {
+					double length = this.currentAnimation.animation().length();
+					this.tickOffset -= length / speed;
+					adjustedTick += length;
+				}
+			}
+			return adjustedTick;
+		}
 	}
 
 	@Override

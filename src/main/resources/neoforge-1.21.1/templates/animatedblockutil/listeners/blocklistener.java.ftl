@@ -9,6 +9,9 @@ public class ClientListener {
 		<#list animatedblocks as ablock>
 			event.registerBlockEntityRenderer((BlockEntityType<${ablock.getModElement().getName()}TileEntity>)${JavaModName}BlockEntities.${ablock.getModElement().getRegistryNameUpper()}.get(), context -> new ${ablock.getModElement().getName()}TileRenderer());
 		</#list>
+		<#if animatedblocks?filter(ablock -> ablock.hasGravity)?size != 0>
+		event.registerEntityRenderer(${package}.block.entity.AnimatedFallingBlockEntity.TYPE, ${package}.block.renderer.AnimatedFallingBlockRenderer::new);
+		</#if>
 	}
 
 }

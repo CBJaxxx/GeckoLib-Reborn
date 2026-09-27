@@ -15,7 +15,9 @@ import com.geckolib.animatable.instance.AnimatableInstanceCache;
 import com.geckolib.animatable.manager.AnimatableManager;
 import com.geckolib.animation.AnimationController;
 import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.LoopType;
 import com.geckolib.animation.object.PlayState;
+import com.geckolib.animation.state.AnimationPoint;
 import com.geckolib.animation.state.AnimationTest;
 import com.geckolib.renderer.GeoItemRenderer;
 import com.geckolib.util.GeckoLibUtil;
@@ -119,11 +121,11 @@ public class ${name}Item extends Item implements GeoItem {
 
 	String prevAnim = "empty";
 	private PlayState procedurePredicate(AnimationTest<${name}Item> event) {
-		if (!this.animationprocedure.equals("empty") && event.controller().hasAnimationFinished() || (!this.animationprocedure.equals(prevAnim) && !this.animationprocedure.equals("empty"))) {
+		if (!this.animationprocedure.equals("empty") && hasPlayOnceAnimationFinished(event.controller()) || (!this.animationprocedure.equals(prevAnim) && !this.animationprocedure.equals("empty"))) {
 			if (!this.animationprocedure.equals(prevAnim))
 				event.controller().reset();
 			event.controller().setAnimation(RawAnimation.begin().thenPlay(this.animationprocedure));
-			if (event.controller().hasAnimationFinished()) {
+			if (hasPlayOnceAnimationFinished(event.controller())) {
 				this.animationprocedure = "empty";
 				event.controller().reset();
 			}
@@ -133,6 +135,22 @@ public class ${name}Item extends Item implements GeoItem {
 		}
 		prevAnim = this.animationprocedure;
 		return PlayState.CONTINUE;
+	}
+
+	<#-- GeckoLib 5 holds an animation on its last frame by pinning the timeline to the
+	     animation's end, so hasAnimationFinished() is true the whole time it is held (GeckoLib 4
+	     pauses it instead), and also for a moment at every cycle boundary of a looping one.
+	     Only a play-once animation should hand back to idle - otherwise a held animation snaps
+	     back the moment it reaches its last frame. thenPlay() queues LoopType.DEFAULT, so the
+	     animation JSON's own loop type decides. -->
+	private static boolean hasPlayOnceAnimationFinished(AnimationController<?> controller) {
+		if (!controller.hasAnimationFinished())
+			return false;
+		AnimationPoint point = controller.getCurrentAnimationPoint();
+		if (point == null)
+			return true;
+		LoopType loopType = point.loopType() == LoopType.DEFAULT ? point.animation().loopType() : point.loopType();
+		return loopType != LoopType.HOLD_ON_LAST_FRAME && loopType != LoopType.LOOP;
 	}
 
 	@Override

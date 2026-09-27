@@ -490,21 +490,43 @@ public class ${name}Block extends BaseEntityBlock <#if data.isWaterloggable>impl
 		</#if>
 	</#if>
 
-	<@onBlockAdded data.onBlockAdded, hasProcedure(data.onTickUpdate) && data.shouldScheduleTick(), data.tickRate/>
+	<@onBlockAdded data.onBlockAdded, (hasProcedure(data.onTickUpdate) && data.shouldScheduleTick()) || data.hasGravity, data.tickRate/>
 
 	<@onRedstoneOrNeighborChanged data.onRedstoneOn, data.onRedstoneOff, data.onNeighbourBlockChanges/>
 
-	<#if hasProcedure(data.onTickUpdate)>
-	@Override public void <#if data.tickRandomly && (data.blockBase?has_content && data.blockBase == "Stairs")>randomTick<#else>tick</#if>
+	<#-- blockBase is never "Stairs" for Animated Block (its block-base selector only offers
+	     "Default basic block"), so gating on that combination made "tick randomly" silently
+	     generate a scheduled tick() override that nothing ever calls, instead of randomTick().
+	     Gravity always needs the real (non-random) scheduled tick to check for support below,
+	     since it cannot extend FallingBlock like a vanilla gravity block would (this block
+	     already has to extend BaseEntityBlock for its animated block entity). -->
+	<#if hasProcedure(data.onTickUpdate) || data.hasGravity>
+	@Override public void <#if data.tickRandomly && !data.hasGravity>randomTick<#else>tick</#if>
 			(BlockState blockstate, ServerLevel world, BlockPos pos, RandomSource random) {
-		super.<#if data.tickRandomly && (data.blockBase?has_content && data.blockBase == "Stairs")>randomTick<#else>tick</#if>(blockstate, world, pos, random);
+		super.<#if data.tickRandomly && !data.hasGravity>randomTick<#else>tick</#if>(blockstate, world, pos, random);
+
+		<#if data.hasGravity>
+		<#-- Falls as a real entity (see AnimatedFallingBlockEntity) instead of moving the block
+		     down one position per tick: every move re-created the client block entity and
+		     re-dirtied its chunk section, whose rebuild never caught up while the block kept
+		     moving, so the block vanished at the top and only reappeared once it had landed.
+		     No explicit scheduleTick() here: landing places the block, and onPlace() schedules
+		     the next check (see onBlockAdded). -->
+		if (FallingBlock.isFree(world.getBlockState(pos.below())) && pos.getY() >= world.getMinBuildHeight()) {
+			${package}.block.entity.AnimatedFallingBlockEntity.fall(world, pos, blockstate);
+			return;
+		}
+		</#if>
+
+		<#if hasProcedure(data.onTickUpdate)>
 		int x = pos.getX();
 		int y = pos.getY();
 		int z = pos.getZ();
 
 		<@procedureOBJToCode data.onTickUpdate/>
+		</#if>
 
-		<#if data.shouldScheduleTick()>
+		<#if (hasProcedure(data.onTickUpdate) && data.shouldScheduleTick()) || data.hasGravity>
 		world.scheduleTick(pos, this, ${data.tickRate});
 		</#if>
 	}

@@ -18,6 +18,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
@@ -29,6 +30,10 @@ import ${package}.item.model.${name}Model;
 
 public class ${name}ArmorRenderer extends GeoArmorRenderer<${name}Item, HumanoidRenderState> {
 	public static final DataTicket<LivingEntity> WEARER = DataTicket.create("${modid}_${registryname}_armor_wearer", LivingEntity.class);
+	<#-- GeckoLib 5 has no built-in itemstack ticket (unlike DataTickets.ITEMSTACK on 4.x), so
+	     the procedure and state predicates need their own to read animation data straight off
+	     the currently rendered stack instead of a shared Item-instance field. -->
+	public static final DataTicket<ItemStack> STACK = DataTicket.create("${modid}_${registryname}_armor_stack", ItemStack.class);
 
 	public ${name}ArmorRenderer() {
 		super(new ${name}Model());
@@ -40,6 +45,7 @@ public class ${name}ArmorRenderer extends GeoArmorRenderer<${name}Item, Humanoid
 	@Override
 	public void addRenderData(${name}Item animatable, RenderData relatedObject, HumanoidRenderState renderState, float partialTick) {
 		renderState.addGeckolibData(WEARER, relatedObject.entity());
+		renderState.addGeckolibData(STACK, relatedObject.itemStack());
 	}
 
 	@Override

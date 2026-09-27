@@ -41,6 +41,45 @@ public class AnimatedArmor extends GeneratableElement implements IItem, ITabCont
     public Procedure onLeggingsTick;
     public Procedure onBootsTick;
 
+    /**
+     * One row of the animation-state mapping table: an integer state value (read from
+     * the worn item's own {@code GeckoLibArmorState} tag) mapped to the animation to
+     * hold while that state is active. See {@link #ANIMATION_STATE_KEY}.
+     */
+    public static class AnimationStateEntry {
+        public int state;
+        public String animation;
+    }
+
+    /**
+     * NBT/CustomData key procedures write to (via the "Set GeckoLib armor animation
+     * state" block) and the generated renderer reads every frame to pick the held
+     * animation - a level-based alternative to Armor Tick Update procedures driving
+     * setControllerAnimation-style one-shot triggers 20 times a second, which is
+     * prone to frame-0 reset loops and client/server desync (see plugin issue #46).
+     */
+    public static final String ANIMATION_STATE_KEY = "GeckoLibArmorState";
+
+    /** State-to-animation mappings, in editor order. */
+    public List<AnimationStateEntry> animationStates;
+
+    /**
+     * Mappings safe to generate code for: blank animation names are dropped, and a
+     * repeated state value keeps only its first mapping, so a half-filled or
+     * duplicated row in the editor can never produce a workspace that fails to build.
+     */
+    public List<AnimationStateEntry> getValidAnimationStates() {
+        if (animationStates == null)
+            return List.of();
+        List<AnimationStateEntry> retval = new ArrayList<>();
+        Set<Integer> seen = new HashSet<>();
+        for (AnimationStateEntry entry : animationStates) {
+            if (entry != null && entry.animation != null && !entry.animation.isBlank() && seen.add(entry.state))
+                retval.add(entry);
+        }
+        return retval;
+    }
+
     public TabEntry creativeTab;
     public List<TabEntry> creativeTabs;
     public String armorTextureFile;
@@ -119,6 +158,7 @@ public class AnimatedArmor extends GeneratableElement implements IItem, ITabCont
         this.leggingsSpecialInfo = new ArrayList<>();
         this.bootsSpecialInfo = new ArrayList<>();
         this.creativeTabs = new ArrayList<>();
+        this.animationStates = new ArrayList<>();
     }
 
     @Override public BufferedImage generateModElementPicture() {

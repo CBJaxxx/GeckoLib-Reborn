@@ -53,6 +53,12 @@ templates:
 global_templates:
   - template: animatedblockutil/listeners/blocklistener.java.ftl
     name: "@SRCROOT/@BASEPACKAGEPATH/block/listener/ClientListener.java"
+  - template: animatedblockutil/fallingblock/fallingblockentity.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/block/entity/AnimatedFallingBlockEntity.java"
+    condition: "${w.getGElementsOfType('animatedblock')?filter(e -> e.hasGravity)?size != 0}"
+  - template: animatedblockutil/fallingblock/fallingblockrenderer.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/block/renderer/AnimatedFallingBlockRenderer.java"
+    condition: "${w.getGElementsOfType('animatedblock')?filter(e -> e.hasGravity)?size != 0}"
 
 tags:
   - tag: BLOCKS:minecraft:mineable/pickaxe
