@@ -26,6 +26,12 @@ import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.Animation;
 import software.bernie.geckolib.animation.AnimationProcessor;
 import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.animation.keyframe.event.ParticleKeyframeEvent;
+import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 <#assign extendsClass = "PathfinderMob">
 
@@ -78,9 +84,15 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 	private boolean lastloop;
 	private long lastSwing;
         public String animationprocedure = "empty";
+	<#-- Controller name the built-in "procedure" controller's current animation was requested
+	     under, when that name isn't one of this entity's own controllers and so fell back to
+	     it. Lets "stop animation on controller" leave alone an animation some other name (or
+	     no name) started - see setControllerAnimation. -->
+	private String procedureControllerRequester = "";
 	<#list data.getValidControllers() as ctrl>
 	public String animation_${ctrl.name} = "empty";
 	private String prevAnim_${ctrl.name} = "empty";
+	private int lastRequestTick_${ctrl.name} = -100;
 	</#list>
 	<#if data.getValidControllers()?has_content>
 	/** Separates the animation name from the request token; see tagAnimationRequest. */
@@ -1278,6 +1290,7 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 		     now client-only so it can't race the server into consuming its own sync pulse
 		     before the packet reaches remote clients. -->
 		this.animationprocedure = animation;
+		this.procedureControllerRequester = "";
 	}
 
 	/**
@@ -1316,12 +1329,29 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 		int separator = animation.indexOf(ANIMATION_REQUEST_SEPARATOR);
 		return separator < 0 ? animation : animation.substring(0, separator);
 	}
+
+	/**
+	 * Whether a play request is for the animation the controller was already asked to play
+	 * on the previous tick. Procedures that run every tick (entity tick update) re-request
+	 * their animation every tick, and tagging each of those as a new request restarted it
+	 * from frame 0 every tick. A gap of more than a tick still counts as a new request, so
+	 * a finished one-shot animation can be played again.
+	 */
+	private boolean isRepeatedRequest(String current, String animation, int lastRequestTick) {
+		return animation != null && !animation.equals("empty") && stripAnimationRequest(current).equals(animation)
+				&& this.tickCount - lastRequestTick <= 1;
+	}
 	</#if>
 
 	/**
 	 * Plays an animation on a named controller. A blank or unknown controller name
 	 * falls back to the built-in "procedure" controller, so procedures written
 	 * before custom controllers existed keep behaving exactly as before.
+	 *
+	 * <p>Stopping ("empty") an unknown controller name only stops the "procedure"
+	 * controller if that same name started what it is playing. Otherwise a tick procedure
+	 * that keeps stopping a name nothing else uses would also cancel every other
+	 * procedure animation, such as spawn or right-click ones.
 	 */
 	public void setControllerAnimation(String controller, String animation) {
 		if (controller == null || controller.isBlank()) {
@@ -1331,12 +1361,21 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 		switch (controller) {
 			<#list data.getValidControllers() as ctrl>
 			case "${ctrl.name}" -> {
+				boolean repeated_${ctrl.name} = isRepeatedRequest(this.animation_${ctrl.name}, animation, this.lastRequestTick_${ctrl.name});
+				this.lastRequestTick_${ctrl.name} = this.tickCount;
+				if (repeated_${ctrl.name})
+					return;
 				String tagged_${ctrl.name} = tagAnimationRequest(animation);
 				this.entityData.set(ANIMATION_${ctrl.name?upper_case}, tagged_${ctrl.name});
 				this.animation_${ctrl.name} = tagged_${ctrl.name};
 			}
 			</#list>
-			default -> this.setAnimation(animation);
+			default -> {
+				if ("empty".equals(animation) && !controller.equals(this.procedureControllerRequester))
+					return;
+				this.setAnimation(animation);
+				this.procedureControllerRequester = controller;
+			}
 		}
 	}
 
@@ -1362,19 +1401,35 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 		     registered last so they win on shared bones.
 		     The 26.1.2 template does support real additive blending. -->
 		<#list data.getBaseControllers() as ctrl>
-		data.add(new AnimationController<>(this, "${ctrl.name}", ${data.getTransitionTicks(ctrl)}, this::controllerPredicate_${ctrl.name}));
+		data.add(new AnimationController<>(this, "${ctrl.name}", ${data.getTransitionTicks(ctrl)}, this::controllerPredicate_${ctrl.name}).setParticleKeyframeHandler(this::spawnKeyframeParticle));
 		</#list>
-		data.add(new AnimationController<>(this, "movement", ${data.lerp}, this::movementPredicate));
+		data.add(new AnimationController<>(this, "movement", ${data.lerp}, this::movementPredicate).setParticleKeyframeHandler(this::spawnKeyframeParticle));
 		<#if data.enable10>
-		data.add(new AnimationController<>(this, "aggression", ${data.lerp}, this::aggressionPredicate));
+		data.add(new AnimationController<>(this, "aggression", ${data.lerp}, this::aggressionPredicate).setParticleKeyframeHandler(this::spawnKeyframeParticle));
 		</#if>
 		<#if data.enable4>
-		data.add(new AnimationController<>(this, "attacking", ${data.lerp}, this::attackingPredicate));
+		data.add(new AnimationController<>(this, "attacking", ${data.lerp}, this::attackingPredicate).setParticleKeyframeHandler(this::spawnKeyframeParticle));
 		</#if>
-                data.add(new AnimationController<>(this, "procedure", ${data.lerp}, this::procedurePredicate));
+                data.add(new AnimationController<>(this, "procedure", ${data.lerp}, this::procedurePredicate).setParticleKeyframeHandler(this::spawnKeyframeParticle));
 		<#list data.getAdditiveControllers() as ctrl>
-		data.add(new AnimationController<>(this, "${ctrl.name}", ${data.getTransitionTicks(ctrl)}, this::controllerPredicate_${ctrl.name}));
+		data.add(new AnimationController<>(this, "${ctrl.name}", ${data.getTransitionTicks(ctrl)}, this::controllerPredicate_${ctrl.name}).setParticleKeyframeHandler(this::spawnKeyframeParticle));
 		</#list>
+	}
+
+	<#-- GeckoLib only reports particle keyframes ("particle_effects" in the animation); it spawns
+	     nothing itself, and warns on every animation load if a controller has no handler. The
+	     keyframe's effect is looked up as a registered particle id - a vanilla one such as
+	     minecraft:flame, or a particle element's modid:name - and spawned at the entity.
+	     Bedrock/Snowstorm .json particle effects can't be played by Java Edition. -->
+	private static final Set<String> UNKNOWN_PARTICLE_EFFECTS = ConcurrentHashMap.newKeySet();
+
+	private void spawnKeyframeParticle(ParticleKeyframeEvent<${name}Entity> event) {
+		String effect = event.getKeyframeData().getEffect();
+		ResourceLocation id = ResourceLocation.tryParse(effect);
+		if (id != null && BuiltInRegistries.PARTICLE_TYPE.get(id) instanceof SimpleParticleType particle)
+			this.level().addParticle(particle, this.getX(), this.getY() + this.getBbHeight() * 0.5, this.getZ(), 0, 0, 0);
+		else if (UNKNOWN_PARTICLE_EFFECTS.add(effect))
+			${JavaModName}.LOGGER.warn("Particle keyframe effect \"{}\" in ${name} animations is not a registered particle id, so nothing is spawned", effect);
 	}
 
 	@Override

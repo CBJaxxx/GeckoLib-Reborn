@@ -11,12 +11,16 @@ public class EntityAnimationFactory {
 
 	@SubscribeEvent
 	public static void onEntityTick(LivingEvent.LivingTickEvent event) {
+	<#-- The sync slot is reset directly rather than through setAnimation(): setAnimation() also
+	     forgets which controller name started the current animation, and in singleplayer this
+	     runs for the integrated server's entities too (Dist.CLIENT is the physical side), so the
+	     server lost that every tick and "stop animation on controller" never stopped anything. -->
 	if (event != null && event.getEntity() != null) {
 	<#list animatedentitys as syncable>
 	if (event.getEntity() instanceof ${syncable.getModElement().getName()}Entity syncable) {
 		String animation = syncable.getSyncedAnimation();
 		if (!animation.equals("undefined")) {
-			syncable.setAnimation("undefined");
+			syncable.getEntityData().set(${syncable.getModElement().getName()}Entity.ANIMATION, "undefined");
 			syncable.animationprocedure = animation;
 			}
 		}

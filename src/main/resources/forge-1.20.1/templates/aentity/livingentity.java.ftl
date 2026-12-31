@@ -46,6 +46,12 @@ import javax.annotation.Nullable;
 
 import software.bernie.geckolib.core.animation.AnimatableManager;
 import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.core.keyframe.event.ParticleKeyframeEvent;
+import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 <#assign extendsClass = "PathfinderMob">
 
@@ -86,6 +92,11 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 	private boolean lastloop;
 	private long lastSwing;
         public String animationprocedure = "empty";
+	<#-- Controller name the built-in "procedure" controller's current animation was requested
+	     under, when that name isn't one of this entity's own controllers and so fell back to
+	     it. Lets "stop animation on controller" leave alone an animation some other name (or
+	     no name) started - see setControllerAnimation. -->
+	private String procedureControllerRequester = "";
 	<#if data.isBoss>
 	private final ServerBossEvent bossInfo = new ServerBossEvent(this.getDisplayName(),
 		ServerBossEvent.BossBarColor.${data.bossBarColor}, ServerBossEvent.BossBarOverlay.${data.bossBarType});
@@ -1170,18 +1181,50 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 		     can't race the server into consuming its own sync pulse before the packet
 		     reaches remote clients. -->
 		this.animationprocedure = animation;
+		this.procedureControllerRequester = "";
+	}
+
+	/**
+	 * Plays an animation requested on a named controller. This generator only has the one
+	 * built-in "procedure" controller, so every name shares it - but stopping ("empty") a
+	 * name only stops it if that same name started what it is playing. Otherwise a tick
+	 * procedure that keeps stopping one name would also cancel every other procedure
+	 * animation, such as spawn or right-click ones.
+	 */
+	public void setControllerAnimation(String controller, String animation) {
+		String name = controller == null ? "" : controller;
+		if ("empty".equals(animation) && !name.isBlank() && !name.equals(this.procedureControllerRequester))
+			return;
+		this.setAnimation(animation);
+		this.procedureControllerRequester = name;
 	}
 
 	@Override
 	public void registerControllers(AnimatableManager.ControllerRegistrar data) {
-		data.add(new AnimationController<>(this, "movement", ${data.lerp}, this::movementPredicate));
+		data.add(new AnimationController<>(this, "movement", ${data.lerp}, this::movementPredicate).setParticleKeyframeHandler(this::spawnKeyframeParticle));
 		<#if data.enable10>
-		data.add(new AnimationController<>(this, "aggression", ${data.lerp}, this::aggressionPredicate));
+		data.add(new AnimationController<>(this, "aggression", ${data.lerp}, this::aggressionPredicate).setParticleKeyframeHandler(this::spawnKeyframeParticle));
 		</#if>
 		<#if data.enable4>
-		data.add(new AnimationController<>(this, "attacking", ${data.lerp}, this::attackingPredicate));
+		data.add(new AnimationController<>(this, "attacking", ${data.lerp}, this::attackingPredicate).setParticleKeyframeHandler(this::spawnKeyframeParticle));
 		</#if>
-        data.add(new AnimationController<>(this, "procedure", ${data.lerp}, this::procedurePredicate));
+        data.add(new AnimationController<>(this, "procedure", ${data.lerp}, this::procedurePredicate).setParticleKeyframeHandler(this::spawnKeyframeParticle));
+	}
+
+	<#-- GeckoLib only reports particle keyframes ("particle_effects" in the animation); it spawns
+	     nothing itself, and warns on every animation load if a controller has no handler. The
+	     keyframe's effect is looked up as a registered particle id - a vanilla one such as
+	     minecraft:flame, or a particle element's modid:name - and spawned at the entity.
+	     Bedrock/Snowstorm .json particle effects can't be played by Java Edition. -->
+	private static final Set<String> UNKNOWN_PARTICLE_EFFECTS = ConcurrentHashMap.newKeySet();
+
+	private void spawnKeyframeParticle(ParticleKeyframeEvent<${name}Entity> event) {
+		String effect = event.getKeyframeData().getEffect();
+		ResourceLocation id = ResourceLocation.tryParse(effect);
+		if (id != null && BuiltInRegistries.PARTICLE_TYPE.get(id) instanceof SimpleParticleType particle)
+			this.level().addParticle(particle, this.getX(), this.getY() + this.getBbHeight() * 0.5, this.getZ(), 0, 0, 0);
+		else if (UNKNOWN_PARTICLE_EFFECTS.add(effect))
+			${JavaModName}.LOGGER.warn("Particle keyframe effect \"{}\" in ${name} animations is not a registered particle id, so nothing is spawned", effect);
 	}
 
 	@Override
