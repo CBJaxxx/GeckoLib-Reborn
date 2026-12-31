@@ -1,4 +1,5 @@
 <#assign raiders = w.getGElementsOfType("livingentity")?filter(e -> e.mobBehaviourType == "Raider")>
+<#assign boats = w.getGElementsOfType("specialentity")>
 <#assign animatedraiders = w.getGElementsOfType("animatedentity")?filter(e -> e.mobBehaviourType == "Raider")>
 <#assign armposes = w.getGElementsOfType("animateditem")?filter(e -> e.enableArmPose)>
 {
@@ -13,7 +14,7 @@
         "field": "RAIDER_TYPE"
       }
     }<#sep>,
-	</#list><#if (raiders?has_content || armposes?has_content) && animatedraiders?has_content>,</#if>
+	</#list><#if (raiders?has_content || boats?has_content || armposes?has_content) && animatedraiders?has_content>,</#if>
     <#list raiders as raider>
 	{
       "enum": "net/minecraft/world/entity/raid/Raid$RaiderType",
@@ -24,7 +25,18 @@
         "field": "RAIDER_TYPE"
       }
     }<#sep>,
-	</#list><#if armposes?has_content && raiders?has_content>,</#if>
+	</#list><#if (boats?has_content || armposes?has_content) && raiders?has_content>,</#if>
+	<#list boats as boat>
+	{
+      "enum": "net/minecraft/world/entity/vehicle/Boat$Type",
+      "name": "${modid?upper_case}_${boat.getModElement().getRegistryNameUpper()}",
+      "constructor": "(Ljava/util/function/Supplier;Ljava/lang/String;Ljava/util/function/Supplier;Ljava/util/function/Supplier;Ljava/util/function/Supplier;Z)V",
+      "parameters": {
+        "class": "${package?replace(".", "/")}/init/${JavaModName}BoatTypes",
+        "field": "${boat.getModElement().getRegistryNameUpper()}_TYPE"
+      }
+    }<#sep>,
+	</#list><#if armposes?has_content && boats?has_content>,</#if>
 	<#list armposes as pose>
 	{
       "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",

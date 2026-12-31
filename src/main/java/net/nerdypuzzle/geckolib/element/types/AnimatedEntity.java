@@ -29,6 +29,7 @@ import net.mcreator.util.image.ImageUtils;
 import net.mcreator.workspace.Workspace;
 import net.mcreator.workspace.elements.ModElement;
 import net.mcreator.workspace.resources.Model;
+import net.mcreator.workspace.references.TextureReference;
 import net.mcreator.workspace.resources.Texture;
 import net.nerdypuzzle.geckolib.registry.PluginElementTypes;
 
@@ -77,6 +78,7 @@ public class AnimatedEntity extends GeneratableElement
     public boolean hasSpawnEgg;
     public Color spawnEggBaseColor;
     public Color spawnEggDotColor;
+    @Nullable @TextureReference(TextureType.ITEM) public TextureHolder spawnEggTexture;
     public TabEntry creativeTab;
     public List<TabEntry> creativeTabs;
 
@@ -377,6 +379,8 @@ public class AnimatedEntity extends GeneratableElement
 
     @Override public ImageIcon getIconForMCItem(Workspace workspace, String suffix) {
         if ("spawn_egg".equals(suffix)) {
+            if (spawnEggTexture != null && !spawnEggTexture.isEmpty())
+                return spawnEggTexture.getImageIcon(TextureType.ITEM);
             return MinecraftImageGenerator.generateSpawnEggIcon(spawnEggBaseColor, spawnEggDotColor);
         }
         return null;
@@ -387,7 +391,7 @@ public class AnimatedEntity extends GeneratableElement
      * Match stock LivingEntity: write a generated item texture used by models/item + items client model JSON.
      */
     @Override public void finalizeModElementGeneration() {
-        if (!hasSpawnEgg)
+        if (!hasSpawnEgg || (spawnEggTexture != null && !spawnEggTexture.isEmpty()))
             return;
         try {
             if (ModuleDescriptor.Version.parse(getModElement().getGeneratorConfiguration().getGeneratorMinecraftVersion())

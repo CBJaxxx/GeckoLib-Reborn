@@ -34,6 +34,8 @@
 
 package ${package}.entity;
 
+import ${package}.utils.ProcedureAnimations;
+
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.nbt.Tag;
@@ -91,12 +93,10 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 	private boolean swinging;
 	private boolean lastloop;
 	private long lastSwing;
-        public String animationprocedure = "empty";
-	<#-- Controller name the built-in "procedure" controller's current animation was requested
-	     under, when that name isn't one of this entity's own controllers and so fell back to
-	     it. Lets "stop animation on controller" leave alone an animation some other name (or
-	     no name) started - see setControllerAnimation. -->
-	private String procedureControllerRequester = "";
+	<#-- What the built-in "procedure" controller plays. The field mirrors it for the other
+	     predicates and for procedures; change it through setControllerAnimation(). -->
+	private final ProcedureAnimations procedureAnimations = new ProcedureAnimations();
+	public String animationprocedure = "empty";
 	<#if data.isBoss>
 	private final ServerBossEvent bossInfo = new ServerBossEvent(this.getDisplayName(),
 		ServerBossEvent.BossBarColor.${data.bossBarColor}, ServerBossEvent.BossBarOverlay.${data.bossBarType});
@@ -188,7 +188,7 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 	protected void defineSynchedData() {
 		super.defineSynchedData();
 		this.entityData.define(SHOOT, false);
-		this.entityData.define(ANIMATION, "undefined");
+		this.entityData.define(ANIMATION, "");
 		this.entityData.define(TEXTURE, "${data.mobModelTexture?replace(".png", "")}");
 		<#if data.entityDataEntries?has_content>
 		    <#list data.entityDataEntries as entry>
@@ -605,8 +605,9 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 		</#if>
 		if (compound.contains("Texture"))
 		    this.setTexture(compound.getString("Texture"));
-		if (compound.contains("AnimationProcedure"))
-		    this.entityData.set(ANIMATION, compound.getString("AnimationProcedure"));
+		this.procedureAnimations.load(compound.getString("AnimationProcedure"));
+		this.animationprocedure = this.procedureAnimations.animation();
+		this.entityData.set(ANIMATION, this.procedureAnimations.save());
 		<#if data.entityDataEntries?has_content>
 		    <#list data.entityDataEntries as entry>
 			    if (compound.contains("Data${entry.property().getName()}"))
@@ -1132,22 +1133,34 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
    	}
 	</#if>
 
-    String prevAnim = "empty";
 	private PlayState procedurePredicate(AnimationState event) {
-		if (!animationprocedure.equals("empty") && event.getController().getAnimationState() == AnimationController.State.STOPPED || (!this.animationprocedure.equals(prevAnim) && !this.animationprocedure.equals("empty"))) {
-		    if (!this.animationprocedure.equals(prevAnim))
-		        event.getController().forceAnimationReset();
-			event.getController().setAnimation(RawAnimation.begin().thenPlay(this.animationprocedure));
-			if (event.getController().getAnimationState() == AnimationController.State.STOPPED) {
-				this.animationprocedure = "empty";
-				event.getController().forceAnimationReset();
-			}
-		} else if (animationprocedure.equals("empty")) {
-		    prevAnim = "empty";
-			return PlayState.STOP;
+		AnimationController<?> controller = event.getController();
+		if (!this.procedureAnimations.isStarting() && !this.animationprocedure.equals("empty")) {
+			Animation.LoopType loopType = currentLoopType(controller, this.animationprocedure);
+			if (controller.getAnimationState() == AnimationController.State.STOPPED && loopType != Animation.LoopType.LOOP)
+				this.procedureAnimations.finish();
+			else if (loopType != null)
+				this.procedureAnimations.update(loopType == Animation.LoopType.LOOP, loopType == Animation.LoopType.PLAY_ONCE);
+			this.animationprocedure = this.procedureAnimations.animation();
 		}
-		prevAnim = this.animationprocedure;
+		if (this.animationprocedure.equals("empty"))
+			return PlayState.STOP;
+		if (this.procedureAnimations.consumeStart()) {
+			controller.forceAnimationReset();
+			controller.setAnimation(RawAnimation.begin().thenPlay(this.animationprocedure));
+		}
 		return PlayState.CONTINUE;
+	}
+
+	/**
+	 * The loop type of the animation the controller is on, or null if that isn't the given one.
+	 * thenPlay() queues LoopType.DEFAULT, so the animation JSON's own loop type decides.
+	 */
+	private static Animation.LoopType currentLoopType(AnimationController<?> controller, String animation) {
+		AnimationProcessor.QueuedAnimation queued = controller.getCurrentAnimation();
+		if (queued == null || queued.animation() == null || !queued.animation().name().equals(animation))
+			return null;
+		return queued.loopType() == Animation.LoopType.DEFAULT ? queued.animation().loopType() : queued.loopType();
 	}
 
 	@Override
@@ -1173,30 +1186,36 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 		return this.entityData.get(ANIMATION);
 	}
 
+	/** Plays an animation on the built-in "procedure" controller, or stops it ("empty"). */
 	public void setAnimation(String animation) {
-		this.entityData.set(ANIMATION, animation);
-		<#-- Written directly too, not just synced: on the side that called this (almost
-		     always the server), the render predicate must see the new value immediately
-		     rather than waiting on EntityAnimationFactory, which is now client-only so it
-		     can't race the server into consuming its own sync pulse before the packet
-		     reaches remote clients. -->
-		this.animationprocedure = animation;
-		this.procedureControllerRequester = "";
+		this.requestProcedureAnimation("", animation);
+	}
+
+	<#-- See ProcedureAnimations: the server syncs the list of animations that are currently
+	     requested, so there is nothing for clients to consume and nothing to race. -->
+	private void requestProcedureAnimation(String controller, String animation) {
+		boolean clientSide = this.level().isClientSide();
+		this.procedureAnimations.request(clientSide, controller, animation, this.tickCount, this.level().getGameTime());
+		this.animationprocedure = this.procedureAnimations.animation();
+		if (!clientSide)
+			this.entityData.set(ANIMATION, this.procedureAnimations.save());
+	}
+
+	/** Applies what the server requested since the last tick. */
+	public void applySyncedProcedureAnimations() {
+		if (this.level().isClientSide()) {
+			this.procedureAnimations.receive(this.getSyncedAnimation(), this.tickCount, this.level().getGameTime());
+			this.animationprocedure = this.procedureAnimations.animation();
+		}
 	}
 
 	/**
-	 * Plays an animation requested on a named controller. This generator only has the one
-	 * built-in "procedure" controller, so every name shares it - but stopping ("empty") a
-	 * name only stops it if that same name started what it is playing. Otherwise a tick
-	 * procedure that keeps stopping one name would also cancel every other procedure
-	 * animation, such as spawn or right-click ones.
+	 * Plays an animation requested on a named controller, or stops it ("empty"). This
+	 * generator only has the one built-in "procedure" controller, so every name shares it,
+	 * but a stop only applies to what was requested under the same name.
 	 */
 	public void setControllerAnimation(String controller, String animation) {
-		String name = controller == null ? "" : controller;
-		if ("empty".equals(animation) && !name.isBlank() && !name.equals(this.procedureControllerRequester))
-			return;
-		this.setAnimation(animation);
-		this.procedureControllerRequester = name;
+		this.requestProcedureAnimation(controller, animation);
 	}
 
 	@Override

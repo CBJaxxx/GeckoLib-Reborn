@@ -87,7 +87,13 @@ public class ${JavaModName}Items {
 				${item.getModElement().getRegistryNameUpper()}_SPAWN_EGG =
 					REGISTRY.register("${item.getModElement().getRegistryName()}_spawn_egg",
 						() -> new ForgeSpawnEggItem(${JavaModName}Entities.${item.getModElement().getRegistryNameUpper()},
-						${item.spawnEggBaseColor.getRGB()}, ${item.spawnEggDotColor.getRGB()}, new Item.Properties()));
+						<#-- The egg colors tint whatever texture the model uses, so a custom one needs white -->
+						<#if item.getModElement().getTypeString() == "animatedentity" && item.spawnEggTexture?has_content>
+						-1, -1,
+						<#else>
+						${item.spawnEggBaseColor.getRGB()}, ${item.spawnEggDotColor.getRGB()},
+						</#if>
+						new Item.Properties()));
 			<#elseif item.getModElement().getTypeString() == "specialentity">
 				${item.getModElement().getRegistryNameUpper()} =
 					REGISTRY.register("${item.getModElement().getRegistryName()}",

@@ -1,19 +1,13 @@
-<#assign hasLiving = false>
+<#-- Replaces MCreator's template of the same name, which only knows living entities. Both element
+     types write this file, so both have to write all of it. -->
+<#assign mobs = w.getGElementsOfType("livingentity")?filter(e -> e.spawnInDungeons)
+		+ w.getGElementsOfType("animatedentity")?filter(e -> e.spawnInDungeons)>
 {
   "values": {
-    <#if w.hasElementsOfType("livingentity")>
-      <#list w.getGElementsOfType("livingentity")?filter(e -> e.spawnInDungeons) as livingentity>
-        "${modid}:${livingentity.getModElement().getRegistryName()}": {
-          "weight": 100
-        }
-	  <#sep>,<#assign hasLiving = true></#list>
-	</#if>
-    <#if w.hasElementsOfType("animatedentity")><#if hasLiving>,</#if>
-      <#list w.getGElementsOfType("animatedentity")?filter(e -> e.spawnInDungeons) as aentity>
-        "${modid}:${aentity.getModElement().getRegistryName()}": {
-          "weight": 100
-        }
-	  <#sep>,</#list>
-	</#if>
+    <#list mobs as mob>
+    "${modid}:${mob.getModElement().getRegistryName()}": {
+      "weight": 100
+    }<#sep>,
+    </#list>
   }
 }

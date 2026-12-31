@@ -22,6 +22,7 @@ import net.mcreator.ui.component.util.ComboBoxUtil;
 import net.mcreator.ui.component.util.ComponentUtils;
 import net.nerdypuzzle.geckolib.parts.PluginPanelUtils;
 import net.mcreator.ui.dialogs.TextureImportDialogs;
+import net.mcreator.ui.dialogs.TypedTextureSelectorDialog;
 import net.mcreator.ui.help.HelpUtils;
 import net.mcreator.ui.init.L10N;
 import net.mcreator.ui.init.UIRES;
@@ -164,6 +165,7 @@ public class AnimatedEntityGUI extends ModElementGUI<AnimatedEntity> implements 
     private final JCheckBox spawnInDungeons = L10N.checkbox("elementgui.living_entity.spawn_dungeons");
     private final JColor spawnEggBaseColor = new JColor(mcreator, false, false);
     private final JColor spawnEggDotColor = new JColor(mcreator, false, false);
+    private TextureSelectionButton spawnEggTexture;
 
     private final VComboBox<String> mobModelTexture = new SearchableComboBox<>();
     private final VComboBox<String> mobModelGlowTexture = new SearchableComboBox<>();
@@ -602,6 +604,8 @@ public class AnimatedEntityGUI extends ModElementGUI<AnimatedEntity> implements 
         ComponentUtils.deriveFont(aiBase, 16);
         ComponentUtils.deriveFont(rangedItemType, 16);
 
+        spawnEggTexture = new TextureSelectionButton(new TypedTextureSelectorDialog(mcreator, TextureType.ITEM), 32);
+        spawnEggTexture.setOpaque(false);
         spawnEggBaseColor.setOpaque(false);
         spawnEggDotColor.setOpaque(false);
 
@@ -633,7 +637,7 @@ public class AnimatedEntityGUI extends ModElementGUI<AnimatedEntity> implements 
         spo2.add(HelpUtils.wrapWithHelpButton(this.withEntry("entity/spawn_egg_options"),
                 L10N.label("elementgui.living_entity.spawn_egg_options")));
         creativeTabs.setPreferredSize(new Dimension(200, 30));
-        spo2.add(PluginPanelUtils.join(FlowLayout.LEFT, 5, 0, hasSpawnEgg, spawnEggBaseColor, spawnEggDotColor, creativeTabs));
+        spo2.add(PluginPanelUtils.join(FlowLayout.LEFT, 5, 0, hasSpawnEgg, spawnEggTexture, spawnEggBaseColor, spawnEggDotColor, creativeTabs));
 
         bossBarColor.setEnabled(false);
         bossBarType.setEnabled(false);
@@ -1268,6 +1272,7 @@ public class AnimatedEntityGUI extends ModElementGUI<AnimatedEntity> implements 
         rangedItemType.setSelectedItem(livingEntity.rangedItemType);
         spawnEggBaseColor.setColor(livingEntity.spawnEggBaseColor);
         spawnEggDotColor.setColor(livingEntity.spawnEggDotColor);
+        spawnEggTexture.setTexture(livingEntity.spawnEggTexture);
         mobLabel.setText(livingEntity.mobLabel);
         onStruckByLightning.setSelectedProcedure(livingEntity.onStruckByLightning);
         whenMobFalls.setSelectedProcedure(livingEntity.whenMobFalls);
@@ -1450,6 +1455,7 @@ public class AnimatedEntityGUI extends ModElementGUI<AnimatedEntity> implements 
         livingEntity.boundingBoxScale = boundingBoxScale.getSelectedProcedure();
         livingEntity.solidBoundingBox = solidBoundingBox.getSelectedProcedure();
         livingEntity.spawnEggDotColor = spawnEggDotColor.getColor();
+        livingEntity.spawnEggTexture = spawnEggTexture.getTextureHolder();
         livingEntity.raidCelebrationSound = raidCelebrationSound.getSound();
         livingEntity.hasSpawnEgg = hasSpawnEgg.isSelected();
         livingEntity.disableCollisions = disableCollisions.isSelected();

@@ -7,6 +7,8 @@
 
 package ${package}.entity;
 
+import ${package}.utils.ProcedureAnimations;
+
 import net.minecraft.nbt.Tag;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -83,12 +85,13 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 	private boolean swinging;
 	private boolean lastloop;
 	private long lastSwing;
-        public String animationprocedure = "empty";
-	<#-- Controller name the built-in "procedure" controller's current animation was requested
-	     under, when that name isn't one of this entity's own controllers and so fell back to
-	     it. Lets "stop animation on controller" leave alone an animation some other name (or
-	     no name) started - see setControllerAnimation. -->
-	private String procedureControllerRequester = "";
+	<#if data.enable4 && data.animation4?has_content>
+	private boolean attackQueued;
+	</#if>
+	<#-- What the built-in "procedure" controller plays. The field mirrors it for the other
+	     predicates and for procedures; change it through setControllerAnimation(). -->
+	private final ProcedureAnimations procedureAnimations = new ProcedureAnimations();
+	public String animationprocedure = "empty";
 	<#list data.getValidControllers() as ctrl>
 	public String animation_${ctrl.name} = "empty";
 	private String prevAnim_${ctrl.name} = "empty";
@@ -189,7 +192,7 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(SHOOT, false);
-	    builder.define(ANIMATION, "undefined");
+	    builder.define(ANIMATION, "");
 		builder.define(TEXTURE, "${data.mobModelTexture?replace(".png", "")}");
 		<#list data.getValidControllers() as ctrl>
 		builder.define(ANIMATION_${ctrl.name?upper_case}, "undefined");
@@ -660,7 +663,9 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 		valueInput.child("InventoryCustom").ifPresent(input -> inventory.deserialize(input));
 		</#if>
 		this.setTexture(valueInput.getStringOr("Texture", "${data.mobModelTexture?replace(".png", "")}"));
-		this.entityData.set(ANIMATION, valueInput.getStringOr("AnimationProcedure", "undefined"));
+		this.procedureAnimations.load(valueInput.getStringOr("AnimationProcedure", ""));
+		this.animationprocedure = this.procedureAnimations.animation();
+		this.entityData.set(ANIMATION, this.procedureAnimations.save());
 		<#list data.getValidControllers() as ctrl>
 		this.entityData.set(ANIMATION_${ctrl.name?upper_case}, valueInput.getStringOr("Animation${ctrl.name?cap_first}", "undefined"));
 		</#list>
@@ -1188,13 +1193,17 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 	private PlayState attackingPredicate(AnimationTest<${name}Entity> event) {
 		if (getAttackAnim(event.renderState().getPartialTick()) > 0f && !this.swinging) {
 			this.swinging = true;
+			this.attackQueued = true;
 			this.lastSwing = level().getGameTime();
 		}
 		if (this.swinging && this.lastSwing + ${data.attackRate}L <= level().getGameTime()) {
 			this.swinging = false;
+			this.attackQueued = false;
 		}
-		if (<#if data.ranged>(</#if>this.swinging<#if data.ranged> || this.entityData.get(SHOOT))</#if>
-				&& event.controller().hasAnimationFinished()) {
+		<#-- Once per swing, as soon as the controller is free -->
+		if (<#if data.ranged>(</#if>this.attackQueued<#if data.ranged> || this.entityData.get(SHOOT))</#if>
+				&& hasPlayOnceAnimationFinished(event.controller())) {
+			this.attackQueued = false;
 			event.controller().reset();
 			return event.setAndContinue(RawAnimation.begin().thenPlay("${data.animation4}"));
 		}
@@ -1202,21 +1211,22 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 	}
 	</#if>
 
-	String prevAnim = "empty";
 	private PlayState procedurePredicate(AnimationTest<${name}Entity> event) {
-		if (!animationprocedure.equals("empty") && hasPlayOnceAnimationFinished(event.controller()) || (!this.animationprocedure.equals(prevAnim) && !this.animationprocedure.equals("empty"))) {
-			if (!this.animationprocedure.equals(prevAnim))
-				event.controller().reset();
-			event.controller().setAnimation(RawAnimation.begin().thenPlay(this.animationprocedure));
-			if (hasPlayOnceAnimationFinished(event.controller())) {
-				this.animationprocedure = "empty";
-				event.controller().reset();
-			}
-		} else if (animationprocedure.equals("empty")) {
-			prevAnim = "empty";
-			return PlayState.STOP;
+		AnimationController<?> controller = event.controller();
+		if (!this.procedureAnimations.isStarting() && !this.animationprocedure.equals("empty")) {
+			LoopType loopType = currentLoopType(controller);
+			if (hasPlayOnceAnimationFinished(controller))
+				this.procedureAnimations.finish();
+			else
+				this.procedureAnimations.update(loopType == LoopType.LOOP, loopType == LoopType.PLAY_ONCE);
+			this.animationprocedure = this.procedureAnimations.animation();
 		}
-		prevAnim = this.animationprocedure;
+		if (this.animationprocedure.equals("empty"))
+			return PlayState.STOP;
+		if (this.procedureAnimations.consumeStart()) {
+			controller.reset();
+			controller.setAnimation(RawAnimation.begin().thenPlay(this.animationprocedure));
+		}
 		return PlayState.CONTINUE;
 	}
 
@@ -1226,14 +1236,22 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 	     Only a play-once animation should hand back to idle - otherwise a held animation snaps
 	     back the moment it reaches its last frame. thenPlay() queues LoopType.DEFAULT, so the
 	     animation JSON's own loop type decides. -->
-	private static boolean hasPlayOnceAnimationFinished(AnimationController<?> controller) {
-		if (!controller.hasAnimationFinished())
-			return false;
+	private static LoopType currentLoopType(AnimationController<?> controller) {
 		AnimationPoint point = controller.getCurrentAnimationPoint();
 		if (point == null)
+			return null;
+		return point.loopType() == LoopType.DEFAULT ? point.animation().loopType() : point.loopType();
+	}
+
+	<#-- Without a transition, GeckoLib 5 leaves the timeline (time below 0) in the same frame a
+	     play-once animation ends, and hasAnimationFinished() never gets to say so. It also says
+	     nothing about a controller that hasn't played anything yet, or whose animation doesn't
+	     exist (no animation point). -->
+	private static boolean hasPlayOnceAnimationFinished(AnimationController<?> controller) {
+		if (controller.getCurrentAnimationPoint() == null || controller.getCurrentTimelineTime() < 0)
 			return true;
-		LoopType loopType = point.loopType() == LoopType.DEFAULT ? point.animation().loopType() : point.loopType();
-		return loopType != LoopType.HOLD_ON_LAST_FRAME && loopType != LoopType.LOOP;
+		LoopType loopType = currentLoopType(controller);
+		return controller.hasAnimationFinished() && loopType != LoopType.HOLD_ON_LAST_FRAME && loopType != LoopType.LOOP;
 	}
 
 	<#-- One predicate per custom controller: start what a procedure requested, hold a
@@ -1288,15 +1306,27 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 		return this.entityData.get(ANIMATION);
 	}
 
+	/** Plays an animation on the built-in "procedure" controller, or stops it ("empty"). */
 	public void setAnimation(String animation) {
-		this.entityData.set(ANIMATION, animation);
-		<#-- Written directly too, not just synced: on the side that called this (almost
-		     always the server), the render predicate and getControllerAnimation() must see
-		     the new value immediately rather than waiting on EntityAnimationFactory, which is
-		     now client-only so it can't race the server into consuming its own sync pulse
-		     before the packet reaches remote clients. -->
-		this.animationprocedure = animation;
-		this.procedureControllerRequester = "";
+		this.requestProcedureAnimation("", animation);
+	}
+
+	<#-- See ProcedureAnimations: the server syncs the list of animations that are currently
+	     requested, so there is nothing for clients to consume and nothing to race. -->
+	private void requestProcedureAnimation(String controller, String animation) {
+		boolean clientSide = this.level().isClientSide();
+		this.procedureAnimations.request(clientSide, controller, animation, this.tickCount, this.level().getGameTime());
+		this.animationprocedure = this.procedureAnimations.animation();
+		if (!clientSide)
+			this.entityData.set(ANIMATION, this.procedureAnimations.save());
+	}
+
+	/** Applies what the server requested since the last tick. */
+	public void applySyncedProcedureAnimations() {
+		if (this.level().isClientSide()) {
+			this.procedureAnimations.receive(this.getSyncedAnimation(), this.tickCount, this.level().getGameTime());
+			this.animationprocedure = this.procedureAnimations.animation();
+		}
 	}
 
 	/**
@@ -1354,10 +1384,8 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 	 * falls back to the built-in "procedure" controller, so procedures written
 	 * before custom controllers existed keep behaving exactly as before.
 	 *
-	 * <p>Stopping ("empty") an unknown controller name only stops the "procedure"
-	 * controller if that same name started what it is playing. Otherwise a tick procedure
-	 * that keeps stopping a name nothing else uses would also cancel every other
-	 * procedure animation, such as spawn or right-click ones.
+	 * <p>Names that share the "procedure" controller are still told apart: stopping
+	 * ("empty") one leaves alone what was requested under another.
 	 */
 	public void setControllerAnimation(String controller, String animation) {
 		if (controller == null || controller.isBlank()) {
@@ -1376,12 +1404,7 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 				this.animation_${ctrl.name} = tagged_${ctrl.name};
 			}
 			</#list>
-			default -> {
-				if ("empty".equals(animation) && !controller.equals(this.procedureControllerRequester))
-					return;
-				this.setAnimation(animation);
-				this.procedureControllerRequester = controller;
-			}
+			default -> this.requestProcedureAnimation(controller, animation);
 		}
 	}
 

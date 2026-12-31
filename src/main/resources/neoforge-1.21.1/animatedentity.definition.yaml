@@ -1,4 +1,6 @@
 global_templates:
+  - template: aentity/procedure_animations.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/utils/ProcedureAnimations.java"
   - template: aentity/animation_sync_factory.java.ftl
     name: "@SRCROOT/@BASEPACKAGEPATH/init/EntityAnimationFactory.java"
   # Dedicated client registration for animatedentity (MCreator's EntityRenderers only covers livingentity)
@@ -6,7 +8,7 @@ global_templates:
     name: "@SRCROOT/@BASEPACKAGEPATH/client/AnimatedEntityRenderers.java"
   - template: json/monster_room_mobs.json.ftl
     writer: json
-    condition: "${(!w.hasElementsOfType('livingentity') || w.getGElementsOfType('animatedentity')?filter(e -> e.spawnInDungeons)?size == 0) && w.getGElementsOfType('animatedentity')?filter(e -> e.spawnInDungeons)?size != 0}"
+    condition: "${w.getGElementsOfType('animatedentity')?filter(e -> e.spawnInDungeons)?size != 0}"
     name: "@RESROOT/data/neoforge/data_maps/entity_type/monster_room_mobs.json"
 
 templates:
