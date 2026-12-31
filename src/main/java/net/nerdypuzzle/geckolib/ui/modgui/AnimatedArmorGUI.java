@@ -28,7 +28,7 @@ import net.mcreator.ui.validation.Validator;
 import net.mcreator.ui.validation.component.VComboBox;
 import net.mcreator.ui.validation.component.VTextField;
 import net.mcreator.ui.validation.validators.ConditionalValidator;
-import net.mcreator.ui.validation.validators.TextFieldValidator;
+import net.mcreator.ui.validation.validators.NonEmptyValidator;
 import net.mcreator.ui.workspace.resources.TextureType;
 import net.mcreator.util.ListUtils;
 import net.mcreator.util.StringUtils;
@@ -468,13 +468,13 @@ public class AnimatedArmorGUI extends ModElementGUI<AnimatedArmor> implements Ge
         });
 
         bootsName.setValidator(new ConditionalValidator(enableBoots::isSelected,
-                new TextFieldValidator(bootsName, L10N.t("elementgui.armor.boots_need_name"))));
+                new NonEmptyValidator(bootsName, L10N.t("elementgui.armor.boots_need_name"))));
         bodyName.setValidator(new ConditionalValidator(enableBody::isSelected,
-                new TextFieldValidator(bodyName, L10N.t("elementgui.armor.chestplate_needs_name"))));
+                new NonEmptyValidator(bodyName, L10N.t("elementgui.armor.chestplate_needs_name"))));
         leggingsName.setValidator(new ConditionalValidator(enableLeggings::isSelected,
-                new TextFieldValidator(leggingsName, L10N.t("elementgui.armor.leggings_need_name"))));
+                new NonEmptyValidator(leggingsName, L10N.t("elementgui.armor.leggings_need_name"))));
         helmetName.setValidator(new ConditionalValidator(enableHelmet::isSelected,
-                new TextFieldValidator(helmetName, L10N.t("elementgui.armor.helmet_needs_name"))));
+                new NonEmptyValidator(helmetName, L10N.t("elementgui.armor.helmet_needs_name"))));
 
         bootsName.enableRealtimeValidation();
         bodyName.enableRealtimeValidation();
@@ -589,7 +589,7 @@ public class AnimatedArmorGUI extends ModElementGUI<AnimatedArmor> implements Ge
         });
 
         this.idle.setValidator(
-                new TextFieldValidator(this.idle, L10N.t("elementgui.animatedarmor.idle_required")));
+                new NonEmptyValidator(this.idle, L10N.t("elementgui.animatedarmor.idle_required")));
         this.idle.enableRealtimeValidation();
 
         group2page.addValidationElement(geoModel);

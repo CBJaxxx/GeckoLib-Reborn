@@ -1,3 +1,8 @@
+base_types:
+  - entity
+  - type: item
+    condition: hasSpawnEgg
+
 global_templates:
   - template: aentity/procedure_animations.java.ftl
     name: "@SRCROOT/@BASEPACKAGEPATH/utils/ProcedureAnimations.java"

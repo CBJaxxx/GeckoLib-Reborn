@@ -1,3 +1,6 @@
+base_types:
+  - item
+
 global_templates:
   - template: aarmor/animation_sync_factory.java.ftl
     name: "@SRCROOT/@BASEPACKAGEPATH/init/ArmorAnimationFactory.java"

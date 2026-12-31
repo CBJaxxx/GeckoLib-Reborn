@@ -92,10 +92,10 @@ public class ${name}Block extends Block implements EntityBlock<#if data.isWaterl
 			.randomTicks()
 		</#if>
 		<#if data.reactionToPushing != "NORMAL">
-			.pushReaction(PushReaction.${data.reactionToPushing})
+			.pushReaction(PushReaction.${data.reactionToPushing?replace("DESTROY", "POPPED")?replace("BLOCK", "IMMOVEABLE")?replace("PUSH_ONLY", "PUSH")?replace("IGNORE", "IGNORE_ENTITY")})
 		</#if>
 		<#if data.emissiveRendering>
-			.hasPostProcess((bs, br, bp) -> true).emissiveRendering((bs, br, bp) -> true)
+			.postProcess((bs, br, bp) -> bp).emissiveRendering(bs -> true)
 		</#if>
 		<#if data.hasTransparency>
 			.isRedstoneConductor((bs, br, bp) -> false)
@@ -420,7 +420,7 @@ public class ${name}Block extends Block implements EntityBlock<#if data.isWaterl
 
 	<#if data.canRedstoneConnect>
 	@Override
-	public boolean canConnectRedstone(BlockState state, BlockGetter world, BlockPos pos, Direction side) {
+	protected boolean shouldRedstoneWireConnectTo(BlockState state, BlockGetter world, BlockPos pos, Direction side) {
 		return true;
 	}
 	</#if>

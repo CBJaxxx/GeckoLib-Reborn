@@ -7,7 +7,7 @@ import net.mcreator.element.parts.Sound;
 import net.mcreator.element.parts.TabEntry;
 import net.mcreator.element.parts.TextureHolder;
 import net.mcreator.element.parts.procedure.Procedure;
-import net.mcreator.element.types.interfaces.IItem;
+import net.mcreator.element.types.interfaces.IMCItemProvider;
 import net.mcreator.element.types.interfaces.ITabContainedElement;
 import net.mcreator.minecraft.MCItem;
 import net.mcreator.minecraft.MinecraftImageGenerator;
@@ -25,7 +25,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @SuppressWarnings("unused")
-public class AnimatedArmor extends GeneratableElement implements IItem, ITabContainedElement {
+public class AnimatedArmor extends GeneratableElement implements IMCItemProvider, ITabContainedElement {
 
     public boolean enableHelmet;
     public TextureHolder textureHelmet;

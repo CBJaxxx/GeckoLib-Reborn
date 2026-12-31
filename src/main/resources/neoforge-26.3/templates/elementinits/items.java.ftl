@@ -6,17 +6,16 @@ package ${package}.init;
 <#assign hasDoubleBlocks = false>
 <#assign hasSigns = false>
 <#assign hasHangingSigns = false>
-<#assign hasItemsWithCustomProperties = w.getGElementsOfType("item")?filter(e -> e.customProperties?has_content)?size != 0>
-<#assign hasItemsWithLeftHandedProperty = w.getGElementsOfType("item")?filter(e -> e.states
+<#assign hasItemsWithCustomProperties = types.items?filter(e -> e.customProperties?has_content)?size != 0>
+<#assign hasItemsWithLeftHandedProperty = types.items?filter(e -> e.states
 	?filter(e -> e.stateMap.keySet()?filter(e -> e.getName() == "lefthanded")?size != 0)?size != 0)?size != 0>
-<#assign itemsWithInventory = w.getGElementsOfType("item")?filter(e -> e.hasInventory())>
-<#assign buckets = w.getGElementsOfType("fluid")?filter(e -> e.generateBucket)>
-<#assign animatedItemsWithInventory = w.getGElementsOfType("animateditem")?filter(e -> e.hasInventory())>
+<#assign itemsWithInventory = types.items?filter(e -> e.hasInventory())>
+<#assign animatedItemsWithInventory = types.animateditems?filter(e -> e.hasInventory())>
 
 <#assign chunks = items?chunk(2500)>
 <#assign has_chunks = chunks?size gt 1>
 
-<#if itemsWithInventory?size != 0 || animatedItemsWithInventory?size != 0 || buckets?size != 0>
+<#if itemsWithInventory?size != 0 || animatedItemsWithInventory?size != 0 || types.fluids?size != 0>
 @EventBusSubscriber
 </#if>
 public class ${JavaModName}Items {
@@ -177,7 +176,7 @@ public class ${JavaModName}Items {
 	}
 
 	private static DeferredItem<Item> signBlock(DeferredHolder<Block, Block> block, DeferredHolder<Block, Block> wallBlock, Item.Properties properties) {
-		return REGISTRY.registerItem(block.getId().getPath(), prop -> new SignItem(block.get(), wallBlock.get(), prop), () -> properties);
+		return REGISTRY.registerItem(block.getId().getPath(), prop -> new StandingAndWallBlockItem(block.get(), wallBlock.get(), Direction.DOWN, prop), () -> properties);
 	}
 	</#if>
 
@@ -191,7 +190,7 @@ public class ${JavaModName}Items {
 	}
 	</#if>
 
-	<#if itemsWithInventory?size != 0 || animatedItemsWithInventory?size != 0 || buckets?size != 0>
+	<#if itemsWithInventory?size != 0 || animatedItemsWithInventory?size != 0 || types.fluids?size != 0>
 	<@javacompress>
 	@SubscribeEvent public static void registerCapabilities(RegisterCapabilitiesEvent event) {
 		<#list itemsWithInventory as item>
@@ -208,7 +207,7 @@ public class ${JavaModName}Items {
 				${item.getModElement().getRegistryNameUpper()}.get()
 			);
 		</#list>
-		<#list buckets as item>
+		<#list types.fluids as item>
 			event.registerItem(
 				Capabilities.Fluid.ITEM,
 				(stack, access) -> new BucketResourceHandler(access),

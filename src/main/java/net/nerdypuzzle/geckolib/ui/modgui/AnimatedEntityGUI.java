@@ -41,7 +41,7 @@ import net.mcreator.ui.validation.Validator;
 import net.mcreator.ui.validation.component.VComboBox;
 import net.mcreator.ui.validation.component.VTextField;
 import net.mcreator.ui.validation.validators.ItemListFieldSingleTagValidator;
-import net.mcreator.ui.validation.validators.TextFieldValidator;
+import net.mcreator.ui.validation.validators.NonEmptyValidator;
 import net.mcreator.ui.workspace.resources.TextureType;
 import net.mcreator.util.ListUtils;
 import net.mcreator.util.StringUtils;
@@ -515,9 +515,9 @@ public class AnimatedEntityGUI extends ModElementGUI<AnimatedEntity> implements 
         hasSpawnEgg.setOpaque(false);
         disableCollisions.setOpaque(false);
 
-        livingSound.setText("");
-        hurtSound.setText("entity.generic.hurt");
-        deathSound.setText("entity.generic.death");
+        livingSound.setSound("");
+        hurtSound.setSound("entity.generic.hurt");
+        deathSound.setSound("entity.generic.death");
 
         JPanel subpanel2 = new JPanel(new GridLayout(1, 2, 0, 2));
         subpanel2.setOpaque(false);
@@ -604,7 +604,7 @@ public class AnimatedEntityGUI extends ModElementGUI<AnimatedEntity> implements 
         ComponentUtils.deriveFont(aiBase, 16);
         ComponentUtils.deriveFont(rangedItemType, 16);
 
-        spawnEggTexture = new TextureSelectionButton(new TypedTextureSelectorDialog(mcreator, TextureType.ITEM), 32);
+        spawnEggTexture = new TextureSelectionButton(mcreator, TextureType.ITEM, 32);
         spawnEggTexture.setOpaque(false);
         spawnEggBaseColor.setOpaque(false);
         spawnEggDotColor.setOpaque(false);
@@ -908,7 +908,7 @@ public class AnimatedEntityGUI extends ModElementGUI<AnimatedEntity> implements 
         });
 
         mobName.setValidator(
-                new TextFieldValidator(mobName, L10N.t("elementgui.common.error_entity_needs_name")));
+                new NonEmptyValidator(mobName, L10N.t("elementgui.common.error_entity_needs_name")));
         mobName.enableRealtimeValidation();
 
         geoModel.setValidator(new Validator() {
@@ -946,7 +946,7 @@ public class AnimatedEntityGUI extends ModElementGUI<AnimatedEntity> implements 
         animations.add(animation1);
 
         animation1.setValidator(
-                new TextFieldValidator(animation1, L10N.t("elementgui.animatedentity.idle_required")));
+                new NonEmptyValidator(animation1, L10N.t("elementgui.animatedentity.idle_required")));
         animation1.enableRealtimeValidation();
 
         animations.add(HelpUtils.wrapWithHelpButton(this.withEntry("geckolib/walk_animation"),

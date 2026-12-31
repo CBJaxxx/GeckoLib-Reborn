@@ -1,7 +1,7 @@
-<#assign raiders = w.getGElementsOfType("livingentity")?filter(e -> e.mobBehaviourType == "Raider")>
-<#assign boats = w.getGElementsOfType("specialentity")>
-<#assign animatedraiders = w.getGElementsOfType("animatedentity")?filter(e -> e.mobBehaviourType == "Raider")>
-<#assign armposes = w.getGElementsOfType("animateditem")?filter(e -> e.enableArmPose)>
+<#assign raiders = types.livingentities?filter(e -> e.mobBehaviourType == "Raider")>
+<#assign boats = types.specialentities>
+<#assign animatedraiders = types.animatedentitys?filter(e -> e.mobBehaviourType == "Raider")>
+<#assign armposes = types.animateditems?filter(e -> e.enableArmPose)>
 {
   "entries": [
     <#list animatedraiders as raider>

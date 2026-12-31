@@ -1,3 +1,6 @@
+base_types:
+  - item
+
 global_templates:
   # Only when first-person arm bones are used on an animated item
   - template: aitem/firstperson/anim_utils.java.ftl

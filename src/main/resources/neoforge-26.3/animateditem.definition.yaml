@@ -1,3 +1,8 @@
+base_types:
+  - item
+  - type: enumextension
+    condition: enableArmPose
+
 global_templates:
   # Shared helper for first-person player arms drawn onto named geo bones
   - template: aitem/firstperson/anim_utils.java.ftl

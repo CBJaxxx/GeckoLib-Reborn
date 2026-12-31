@@ -6,7 +6,7 @@ import net.mcreator.element.parts.TabEntry;
 import net.mcreator.element.parts.TextureHolder;
 import net.mcreator.element.parts.procedure.Procedure;
 import net.mcreator.element.parts.procedure.StringListProcedure;
-import net.mcreator.element.types.interfaces.IItem;
+import net.mcreator.element.types.interfaces.IMCItemProvider;
 import net.mcreator.element.types.interfaces.IItemWithModel;
 import net.mcreator.element.types.interfaces.IItemWithTexture;
 import net.mcreator.element.types.interfaces.ITabContainedElement;
@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-public class AnimatedItem extends GeneratableElement implements IItem, IItemWithModel, ITabContainedElement, IItemWithTexture {
+public class AnimatedItem extends GeneratableElement implements IMCItemProvider, IItemWithModel, ITabContainedElement, IItemWithTexture {
     public int renderType;
     public TextureHolder texture;
     public String customModelName;

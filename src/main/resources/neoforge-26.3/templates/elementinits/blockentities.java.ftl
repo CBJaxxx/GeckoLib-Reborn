@@ -1,8 +1,8 @@
 <#-- @formatter:off -->
 package ${package}.init;
 
-<#assign blockentitiesWithInventory = w.getGElementsOfType("block")?filter(e -> e.hasInventory)>
-<#assign animatedBlockentitiesWithInventory = w.getGElementsOfType("animatedblock")?filter(e -> e.hasInventory)>
+<#assign blockentitiesWithInventory = types.blocks?filter(e -> e.hasInventory)>
+<#assign animatedBlockentitiesWithInventory = types.animatedblocks?filter(e -> e.hasInventory)>
 
 <#if blockentitiesWithInventory?size != 0 || animatedBlockentitiesWithInventory?size != 0>
 @EventBusSubscriber
@@ -33,7 +33,7 @@ public class ${JavaModName}BlockEntities {
 	<#if blockentitiesWithInventory?size != 0 || animatedBlockentitiesWithInventory?size != 0>
 	<#compress>
 	@SubscribeEvent public static void registerCapabilities(RegisterCapabilitiesEvent event) {
-		<#list blockentitiesWithInventory as blockentity>
+		<#list types.blocks as blockentity>
 			event.registerBlockEntity(Capabilities.Item.BLOCK, ${blockentity.getModElement().getRegistryNameUpper()}.get(), WorldlyContainerWrapper::new);
 			<#if blockentity.hasEnergyStorage>
 			event.registerBlockEntity(Capabilities.Energy.BLOCK, ${blockentity.getModElement().getRegistryNameUpper()}.get(),

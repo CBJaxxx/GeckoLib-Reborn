@@ -6,7 +6,7 @@
 
 package ${package}.init;
 
-<#assign specialentities = w.getGElementsOfType("specialentity")>
+<#assign specialentities = types.specialentities>
 @Mod.EventBusSubscriber(bus = Mod.EventBusSubscriber.Bus.MOD) public class ${JavaModName}Entities {
 
 	public static final DeferredRegister<EntityType<?>> REGISTRY = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, ${JavaModName}.MODID);
@@ -39,7 +39,7 @@ package ${package}.init;
 		</#if>
 	</#list>
 
-	<#if specialentities?size != 0>
+	<#if specialentities?has_content>
 		<#if specialentities?filter(e -> !e.isBoatChestVariant())?size != 0>
 			public static final RegistryObject<EntityType<${JavaModName}Boat>> ${JavaModName?upper_case}_BOAT =
 				register("boat", EntityType.Builder.<${JavaModName}Boat>
@@ -52,6 +52,9 @@ package ${package}.init;
 		</#if>
 	</#if>
 
+	<#list specialentities as entity>
+			public static final RegistryObject<EntityType<${JavaModName}<#if entity.isBoatChestVariant()>Chest</#if>Boat>> ${entity.getModElement().getRegistryNameUpper()} = ${JavaModName?upper_case}_<#if entity.isBoatChestVariant()>CHEST_</#if>BOAT;
+	</#list>
 	// Start of user code block custom entities
 	// End of user code block custom entities
 

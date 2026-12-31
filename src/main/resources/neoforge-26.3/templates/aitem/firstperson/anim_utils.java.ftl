@@ -71,9 +71,9 @@ public class AnimUtils {
 		for (int i = nested.size() - 1; i >= 0; i--) {
 			GeoBone bone = nested.get(i);
 			bone.translateToPivotPoint(poseStack);
-			poseStack.mulPose(Axis.XP.rotation(-bone.baseRotX()));
-			poseStack.mulPose(Axis.YP.rotation(-bone.baseRotY()));
-			poseStack.mulPose(Axis.ZP.rotation(-bone.baseRotZ()));
+			poseStack.rotate(Axis.XP, -bone.baseRotX());
+			poseStack.rotate(Axis.YP, -bone.baseRotY());
+			poseStack.rotate(Axis.ZP, -bone.baseRotZ());
 			bone.translateAwayFromPivotPoint(poseStack);
 		}
 	}

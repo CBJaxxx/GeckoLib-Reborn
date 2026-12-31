@@ -38,7 +38,7 @@ import com.geckolib.util.GeckoLibUtil;
 <#assign extendsClass = "PathfinderMob">
 
 <#if data.aiBase != "(none)" >
-	<#assign extendsClass = data.aiBase?replace("Enderman", "EnderMan")>
+	<#assign extendsClass = data.aiBase>
 <#else>
 	<#assign extendsClass = data.mobBehaviourType?replace("Mob", "Monster")?replace("Creature", "PathfinderMob")>
 </#if>
@@ -280,7 +280,7 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 		</#if>
 		<#if needsWaterAI>
 		// Low priority: only matters on land; must not outrank panic
-		this.goalSelector.addGoal(8, new TryFindWaterGoal(this));
+		this.goalSelector.addGoal(8, new TryFindLiquidGoal(this, FluidTags.WATER));
 		</#if>
 
 		<#if aicode??>
@@ -983,20 +983,13 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 	}
     </#if>
 
-    <#if extendsClass != "Monster">
-    	@Override
-    </#if>
-    <#if data.flyingMob || extendsClass != "Monster">
-        public void aiStep() {
-        super.aiStep();
-        <#if extendsClass != "Monster">
-        this.updateSwingTime();
-        </#if>
-        <#if data.flyingMob>
-           this.setNoGravity(true);
-           </#if>
-        }
-        </#if>
+	<#if data.flyingMob>
+	@Override
+	public void aiStep() {
+		super.aiStep();
+		this.setNoGravity(true);
+	}
+	</#if>
 
 	public static void init(RegisterSpawnPlacementsEvent event) {
 		<#if data.spawnThisMob>
@@ -1191,7 +1184,7 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 
 	<#if data.enable4 && data.animation4?has_content>
 	private PlayState attackingPredicate(AnimationTest<${name}Entity> event) {
-		if (getAttackAnim(event.renderState().getPartialTick()) > 0f && !this.swinging) {
+		if (getSwingAnimation(event.renderState().getPartialTick()) > 0f && !this.swinging) {
 			this.swinging = true;
 			this.attackQueued = true;
 			this.lastSwing = level().getGameTime();

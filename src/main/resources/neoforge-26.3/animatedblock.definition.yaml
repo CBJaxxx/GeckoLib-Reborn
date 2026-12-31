@@ -1,3 +1,10 @@
+base_types:
+  - block
+  - item
+  - blockentity
+  - type: configuredfeature
+    condition: generateFeature
+
 templates:
   - template: ablock/block.java.ftl
     name: "@SRCROOT/@BASEPACKAGEPATH/block/@NAMEBlock.java"

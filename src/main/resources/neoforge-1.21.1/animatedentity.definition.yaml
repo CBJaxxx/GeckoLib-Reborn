@@ -1,3 +1,10 @@
+base_types:
+  - entity
+  - type: item
+    condition: hasSpawnEgg
+  - type: enumextension
+    condition: "mobBehaviourType %= Raider"
+
 global_templates:
   - template: aentity/procedure_animations.java.ftl
     name: "@SRCROOT/@BASEPACKAGEPATH/utils/ProcedureAnimations.java"

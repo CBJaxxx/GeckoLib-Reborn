@@ -7,6 +7,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.HumanoidArm;
@@ -42,10 +43,11 @@ public class ${name}ItemClient {
 
 			<#if data.disableSwing>
 			@Override
-			public boolean applyForgeHandTransform(PoseStack poseStack, LocalPlayer player, HumanoidArm arm, ItemStack itemInHand, float partialTick, float equipProcess, float swingProcess) {
+			public boolean applyForgeHandTransform(PoseStack poseStack, PlayerRenderState playerRenderState, HumanoidArm arm, ItemStack itemInHand, float partialTick, float equipProcess, float swingProcess) {
 				int i = arm == HumanoidArm.RIGHT ? 1 : -1;
 				poseStack.translate(i * 0.56F, -0.52F, -0.72F);
-				if (player.getUseItem() == itemInHand) {
+				LocalPlayer player = Minecraft.getInstance().player;
+				if (player != null && player.getUseItem() == itemInHand) {
 					poseStack.translate(0.05, 0.05, 0.05);
 				}
 				return true;

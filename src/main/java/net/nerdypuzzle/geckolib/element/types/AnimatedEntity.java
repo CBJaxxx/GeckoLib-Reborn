@@ -3,12 +3,10 @@ package net.nerdypuzzle.geckolib.element.types;
 import net.mcreator.blockly.data.BlocklyLoader;
 import net.mcreator.blockly.data.BlocklyXML;
 import net.mcreator.blockly.java.BlocklyToJava;
-import net.mcreator.element.BaseType;
 import net.mcreator.element.GeneratableElement;
 import net.mcreator.element.parts.*;
 import net.mcreator.element.parts.procedure.NumberProcedure;
 import net.mcreator.element.parts.procedure.Procedure;
-import net.mcreator.element.types.interfaces.ICommonType;
 import net.mcreator.element.types.interfaces.IEntityWithModel;
 import net.mcreator.element.types.interfaces.IMCItemProvider;
 import net.mcreator.element.types.interfaces.ITabContainedElement;
@@ -44,7 +42,7 @@ import java.util.List;
 
 @SuppressWarnings("unused")
 public class AnimatedEntity extends GeneratableElement
-        implements IEntityWithModel, ITabContainedElement, ICommonType, IMCItemProvider {
+        implements IEntityWithModel, ITabContainedElement, IMCItemProvider {
 
 	/**
 	 * Default AI Blockly workspace with the non-deletable starter (aitasks_container)
@@ -275,10 +273,6 @@ public class AnimatedEntity extends GeneratableElement
     @Override
     public Model getEntityModel() {
         return null;
-    }
-
-    public Collection<BaseType> getBaseTypesProvided() {
-        return this.hasSpawnEgg ? List.of(BaseType.ITEM, BaseType.ENTITY) : List.of(BaseType.ENTITY);
     }
 
     public boolean hasGlowTexture() {

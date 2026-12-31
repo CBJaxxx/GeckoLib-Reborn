@@ -1,3 +1,8 @@
+base_types:
+  - item
+  - type: enumextension
+    condition: enableArmPose
+
 global_templates:
   # Only when first-person arm bones are used on an animated item
   - template: aitem/firstperson/anim_utils.java.ftl

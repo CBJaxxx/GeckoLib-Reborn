@@ -825,19 +825,19 @@ public class AnimatedBlockGUI extends ModElementGUI<AnimatedBlock> implements Ge
         this.page1group.addValidationElement(this.texture);
         this.page1group.addValidationElement(this.geoModel);
         this.page1group.addValidationElement(this.displaySettings);
-        this.name.setValidator(new TextFieldValidator(this.name, L10N.t("elementgui.block.error_block_must_have_name", new Object[0])));
+        this.name.setValidator(new NonEmptyValidator(this.name, L10N.t("elementgui.block.error_block_must_have_name", new Object[0])));
         this.name.enableRealtimeValidation();
         this.page3group.addValidationElement(this.name);
         this.breakSound.getVTextField().setValidator(new ConditionalValidator(this.customSoundType::isSelected,
-                new TextFieldValidator(this.breakSound.getVTextField(), L10N.t("elementgui.common.error_sound_empty_null", new Object[0]))));
+                new NonEmptyValidator(this.breakSound.getVTextField(), L10N.t("elementgui.common.error_sound_empty_null", new Object[0]))));
         this.fallSound.getVTextField().setValidator(new ConditionalValidator(this.customSoundType::isSelected,
-                new TextFieldValidator(this.fallSound.getVTextField(), L10N.t("elementgui.common.error_sound_empty_null", new Object[0]))));
+                new NonEmptyValidator(this.fallSound.getVTextField(), L10N.t("elementgui.common.error_sound_empty_null", new Object[0]))));
         this.hitSound.getVTextField().setValidator(new ConditionalValidator(this.customSoundType::isSelected,
-                new TextFieldValidator(this.hitSound.getVTextField(), L10N.t("elementgui.common.error_sound_empty_null", new Object[0]))));
+                new NonEmptyValidator(this.hitSound.getVTextField(), L10N.t("elementgui.common.error_sound_empty_null", new Object[0]))));
         this.placeSound.getVTextField().setValidator(new ConditionalValidator(this.customSoundType::isSelected,
-                new TextFieldValidator(this.placeSound.getVTextField(), L10N.t("elementgui.common.error_sound_empty_null", new Object[0]))));
+                new NonEmptyValidator(this.placeSound.getVTextField(), L10N.t("elementgui.common.error_sound_empty_null", new Object[0]))));
         this.stepSound.getVTextField().setValidator(new ConditionalValidator(this.customSoundType::isSelected,
-                new TextFieldValidator(this.stepSound.getVTextField(), L10N.t("elementgui.common.error_sound_empty_null", new Object[0]))));
+                new NonEmptyValidator(this.stepSound.getVTextField(), L10N.t("elementgui.common.error_sound_empty_null", new Object[0]))));
         this.page3group.addValidationElement(this.breakSound.getVTextField());
         this.page3group.addValidationElement(this.fallSound.getVTextField());
         this.page3group.addValidationElement(this.hitSound.getVTextField());

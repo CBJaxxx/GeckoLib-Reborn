@@ -1,6 +1,5 @@
 package net.nerdypuzzle.geckolib.element.types;
 
-import net.mcreator.element.BaseType;
 import net.mcreator.element.GeneratableElement;
 import net.mcreator.element.parts.*;
 import net.mcreator.element.parts.procedure.NumberProcedure;
@@ -333,15 +332,5 @@ public class AnimatedBlock extends GeneratableElement implements IBlock, ITabCon
 
     public boolean hasBlockstates() {
         return !blockstateList.isEmpty();
-    }
-
-    public Collection<BaseType> getBaseTypesProvided() {
-        List<BaseType> baseTypes = new ArrayList(List.of(BaseType.BLOCK, BaseType.ITEM, BaseType.BLOCKENTITY));
-        if (generateFeature && getModElement().getGenerator().getGeneratorConfiguration().getGeneratorFlavor()
-                == GeneratorFlavor.FABRIC) {
-            baseTypes.add(BaseType.FEATURE);
-        }
-
-        return baseTypes;
     }
 }

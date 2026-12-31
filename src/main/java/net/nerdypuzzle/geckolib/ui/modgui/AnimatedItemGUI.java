@@ -29,7 +29,7 @@ import net.mcreator.ui.validation.ValidationResult;
 import net.mcreator.ui.validation.Validator;
 import net.mcreator.ui.validation.component.VComboBox;
 import net.mcreator.ui.validation.component.VTextField;
-import net.mcreator.ui.validation.validators.TextFieldValidator;
+import net.mcreator.ui.validation.validators.NonEmptyValidator;
 import net.mcreator.ui.workspace.resources.TextureType;
 import net.mcreator.util.ListUtils;
 import net.mcreator.util.StringUtils;
@@ -338,7 +338,7 @@ public class AnimatedItemGUI extends ModElementGUI<AnimatedItem> implements Geck
         this.page1group.addValidationElement(this.idle);
         this.page1group.addValidationElement(this.geoModel);
         this.page1group.addValidationElement(this.displaySettings);
-        this.name.setValidator(new TextFieldValidator(this.name, L10N.t("elementgui.item.error_item_needs_name", new Object[0])));
+        this.name.setValidator(new NonEmptyValidator(this.name, L10N.t("elementgui.item.error_item_needs_name", new Object[0])));
         this.name.enableRealtimeValidation();
 
         JPanel paneHands = new JPanel(new BorderLayout());
@@ -378,7 +378,7 @@ public class AnimatedItemGUI extends ModElementGUI<AnimatedItem> implements Geck
             }
         });
 
-        this.idle.setValidator(new TextFieldValidator(this.idle, L10N.t("elementgui.animateditem.needs_idle", new Object[0])));
+        this.idle.setValidator(new NonEmptyValidator(this.idle, L10N.t("elementgui.animateditem.needs_idle", new Object[0])));
         this.idle.enableRealtimeValidation();
 
     }

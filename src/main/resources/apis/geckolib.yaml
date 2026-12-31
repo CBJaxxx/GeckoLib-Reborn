@@ -46,7 +46,7 @@ neoforge-1.21.1:
   update_files:
     - ~
 
-neoforge-26.1.2:
+neoforge-26.3:
   gradle: |
     repositories {
       exclusiveContent {
@@ -63,8 +63,8 @@ neoforge-26.1.2:
     }
 
     dependencies {
-      implementation 'com.geckolib:geckolib-neoforge-26.1.2:5.5.2'
-      interfaceInjectionData 'com.geckolib:geckolib-neoforge-26.1.2:5.5.2'
+      implementation 'com.geckolib:geckolib-neoforge-26.3:5.5.7'
+      interfaceInjectionData 'com.geckolib:geckolib-neoforge-26.3:5.5.7'
     }
   update_files:
     - ~
