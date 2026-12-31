@@ -32,7 +32,7 @@ public class ${name}Model extends GeoModel<${name}Entity> {
 	@Override
 	public ResourceLocation getTextureResource(${name}Entity animatable) {
 		// MCreator entity textures are imported to textures/entities/
-		return ResourceLocation.parse("${modid}:textures/entities/" + animatable.getTexture() + ".png");
+		return ResourceLocation.parse("${modid}:textures/entities/" + animatable.getEntityData().get(${name}Entity.TEXTURE) + ".png");
 	}
 
 	@Override

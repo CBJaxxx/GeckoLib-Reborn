@@ -94,7 +94,10 @@ public class ${name}Item extends Item implements GeoItem {
 	}
 
 	<#if data.enableArmPose>
-	public static final EnumProxy<HumanoidModel.ArmPose> ARM_POSE = new EnumProxy<>(HumanoidModel.ArmPose.class, false, (IArmPoseTransformer) (model, entity, arm) -> {
+	<#-- In a class of its own: the pose type only exists on the client, and as a field of the
+	     item it stopped dedicated servers from starting -->
+	public static class ArmPoseHolder {
+	public static final EnumProxy<HumanoidModel.ArmPose> ARM_POSE = new EnumProxy<>(HumanoidModel.ArmPose.class, false, false, (IArmPoseTransformer) (model, entity, arm) -> {
 	    if (arm == HumanoidArm.LEFT) {
         <#list data.armPoseList as pose>
 	        <#if pose.armHeld == "LEFT">
@@ -109,6 +112,7 @@ public class ${name}Item extends Item implements GeoItem {
         </#list>
         }
     });
+	}
 	</#if>
 
 	private PlayState idlePredicate(AnimationTest<${name}Item> event) {
@@ -204,7 +208,13 @@ public class ${name}Item extends Item implements GeoItem {
 	</#if>
 
 	<#if data.hasGlow>
-	<@hasGlow data.glowCondition/>
+		<#if hasProcedure(data.glowCondition)>
+		<@hasGlow data.glowCondition/>
+		<#else>
+		@Override public boolean isFoil(ItemStack itemstack) {
+			return true;
+		}
+		</#if>
 	</#if>
 
 	<#if data.destroyAnyBlock>
@@ -213,7 +223,7 @@ public class ${name}Item extends Item implements GeoItem {
 	}
 	</#if>
 
-	<@addSpecialInformation data.specialInformation, "item." + modid + "." + registryname/>
+	<@addSpecialInformation data.specialInformation/>
 
 	<#assign shouldExplicitlyCallStartUsing = !data.isFood && (data.useDuration > 0)>
 	<#if hasProcedure(data.onRightClickedInAir) || data.hasInventory() || (hasProcedure(data.onStoppedUsing) && shouldExplicitlyCallStartUsing)>
@@ -282,7 +292,7 @@ public class ${name}Item extends Item implements GeoItem {
 				} else {
 					if (entity instanceof Player player && !player.getAbilities().instabuild) {
 						if (!player.getInventory().add(retval))
-							player.drop(retval, false);
+							player.drop(retval, false, Prediction.SERVER_ONLY);
 					}
 					return itemstack;
 				}

@@ -1,4 +1,4 @@
-# GeckoLib Reborn Plugin for MCreator 2026.2
+# GeckoLib Reborn Plugin for MCreator 2026.3
 
 Adds GeckoLib animated block/item/entity/armor elements for:
 
@@ -6,14 +6,14 @@ Adds GeckoLib animated block/item/entity/armor elements for:
 |-----------|----------|--------------|
 | **Forge 1.20.1** | **4.8.4** | `geo/` + `animations/` |
 | **NeoForge 1.21.1** | **4.9.2** | `geo/` + `animations/` |
-| **NeoForge 26.1.2** | **5.5.2** | `geckolib/models/` + `geckolib/animations/` |
+| **NeoForge 26.3** | **5.5.7** | `geckolib/models/` + `geckolib/animations/` |
 
 
 ## Requirements
 
-- **MCreator 2026.2** (supported version id `2026002`)
+- **MCreator 2026.3** (supported version id `2026003`)
 - Java **25** (MCreator-bundled JBR works for building the plugin)
-- For **Forge 1.20.1** workspaces, also install [Spectrall's Forge 1.20.1 generator](https://github.com/Spectrall368/Generator-Forge-1.20.1) **V1.7** (MCreator 2026.2 has no built-in Forge generator)
+- For **Forge 1.20.1** workspaces, also install [Spectrall's Forge 1.20.1 generator](https://github.com/Spectrall368/Generator-Forge-1.20.1) **V1.8** (MCreator 2026.3 has no built-in Forge generator)
 
 ## Install
 
@@ -28,9 +28,15 @@ Adds GeckoLib animated block/item/entity/armor elements for:
 - Ores, plants and other features of your mod generate in the world again (#54, #57). The plugin replaced one of MCreator's own files with an empty result.
 - Procedure animations of animated entities are no longer lost or cut short: a looping animation comes back after another one interrupted it, and a one-shot plays over an animation that is set every tick (#55, #58).
 - Attack animations play once for every attack (#56).
-- Player arms in first person follow hands that are animated in a nested group, and no longer sit in the wrong place on NeoForge 26.1.2 (#59).
+- Player arms in first person follow hands that are animated in a nested group, and no longer sit in the wrong place on NeoForge 26.3 (#59).
 - Animated entities can have their own spawn egg texture.
 - Mods with GeckoLib enabled compile again when they also contain boats, skyboxes, blocks with Java model animations, or animated blocks with energy or fluid storage.
+- Dedicated servers start again with animated items that change the arm pose, and on NeoForge 26.3 the game itself starts again with them.
+- Animated blocks: the tint option now colors the block and its item, special information shows its text, and emissive rendering, enchantment power and special information compile on NeoForge 26.3.
+- Animated items: the glowing effect works without a condition, and a deleted condition procedure no longer stops the item from generating.
+- NeoForge 26.3: entities based on Wolf, Cow, Pig, Chicken, Horse and Ocelot, solid bounding boxes, "fully equipped" armor and armor animation states work.
+- Entities based on Horse can spawn on Forge 1.20.1 and can have an inventory on NeoForge 1.21.1.
+- NeoForge 26.3 replaces NeoForge 26.1.2, following MCreator 2026.3. For 26.1.2, use the plugin version for MCreator 2026.2.
 
 ## Custom animation controllers
 
@@ -40,7 +46,7 @@ controller name, an *Additive* flag, and an optional per-controller transition-t
 override (unchecked inherits the entity's value). The play/stop/get animation blocks
 take a controller name; left at the default `procedure` they behave as before.
 
-On the **26.1.2** generator an additive controller is registered with GeckoLib 5's
+On the **26.3** generator an additive controller is registered with GeckoLib 5's
 `additiveAnimations()`, so its keyframes are offsets from the base pose — an attack
 authored from the rest pose plays correctly over a held stance and settles back into
 it. GeckoLib 4.9.2 has no such API, so on **1.21.1** the flag only controls layering
@@ -73,4 +79,4 @@ mcreator_path=C:/Users/YourUserHere/IdeaProjects/MCreator
 org.gradle.java.home=C:/Program Files/Pylo/MCreator/jdk
 ```
 
-Checkout MCreator tag `2026.2.29418` (or matching 2026.2 release) at that path.
+Checkout the MCreator 2026.3 release tag at that path.

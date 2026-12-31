@@ -1,5 +1,5 @@
 <#--
- # Play GeckoLib entity procedure animation (NeoForge 26.1.2 / GeckoLib 5.5.2).
+ # Play GeckoLib entity procedure animation (NeoForge 26.3 / GeckoLib 5.5.7).
  # Sets the synched slot of the named controller; EntityAnimationFactory copies it
  # into the field that controller's predicate reads. A blank or unknown controller
  # name falls back to the built-in "procedure" controller.

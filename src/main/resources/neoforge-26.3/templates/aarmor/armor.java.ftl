@@ -181,7 +181,8 @@ public abstract class ${name}Item extends Item implements GeoItem {
 		Set<Item> wornArmor = new ObjectOpenHashSet<>();
 
 		if (entity != null) {
-			for (ItemStack stack : entity.getArmorSlots()) {
+			for (EquipmentSlot slot : new EquipmentSlot[] { EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD }) {
+				ItemStack stack = entity.getItemBySlot(slot);
 				if (stack.isEmpty())
 					return PlayState.STOP;
 
@@ -246,7 +247,8 @@ public abstract class ${name}Item extends Item implements GeoItem {
 			Set<Item> wornArmor = new ObjectOpenHashSet<>();
 
 			if (entity != null) {
-				for (ItemStack stack : entity.getArmorSlots()) {
+				for (EquipmentSlot slot : new EquipmentSlot[] { EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD }) {
+					ItemStack stack = entity.getItemBySlot(slot);
 					if (stack.isEmpty())
 						return PlayState.STOP;
 
@@ -314,7 +316,7 @@ public abstract class ${name}Item extends Item implements GeoItem {
 	String prevState = "empty";
 	private PlayState statePredicate(AnimationTest<${name}Item> event) {
 		ItemStack stack = event.getData(${name}ArmorRenderer.STACK);
-		int state = stack == null ? 0 : stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getInt("GeckoLibArmorState");
+		int state = stack == null ? 0 : stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getIntOr("GeckoLibArmorState", 0);
 		String animation = stateAnimationFor(state);
 
 		if (animation.equals("empty")) {

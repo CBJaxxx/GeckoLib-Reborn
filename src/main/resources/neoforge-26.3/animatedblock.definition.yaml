@@ -31,7 +31,7 @@ templates:
   - template: ablock/configured_oregen.json.ftl
     writer: json
     condition: generateFeature
-    name: "@MODDATAROOT/worldgen/configured_feature/@registryname.json"
+    name: "@MODDATAROOT/worldgen/feature/@registryname.json"
   - template: ablock/placed_oregen.json.ftl
     writer: json
     condition: generateFeature

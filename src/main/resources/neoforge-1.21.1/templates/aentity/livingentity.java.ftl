@@ -204,9 +204,11 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 		this.entityData.set(TEXTURE, texture);
 	}
 
+	<#if extendsClass != "Wolf"><#-- vanilla Wolf has its own getTexture() -->
 	public String getTexture() {
 		return this.entityData.get(TEXTURE);
 	}
+	</#if>
 
 	<#if hasProcedure(data.solidBoundingBox)>
 	@Override
@@ -600,7 +602,7 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 
 	private final CombinedInvWrapper combined = new CombinedInvWrapper(inventory, new EntityHandsInvWrapper(this), new EntityArmorInvWrapper(this));
 
-	public CombinedInvWrapper getInventory() {
+	public CombinedInvWrapper getCombinedInventory() {
 		return combined;
 	}
 
@@ -620,7 +622,7 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
     	<#if data.guiBoundTo?has_content && data.guiBoundTo != "<NONE>">
 		    compound.put("InventoryCustom", inventory.serializeNBT(this.registryAccess()));
 		</#if>
-		compound.putString("Texture", this.getTexture());
+		compound.putString("Texture", this.entityData.get(TEXTURE));
 		<#if data.entityDataEntries?has_content>
 		    <#list data.entityDataEntries as entry>
 			    <#if entry.value().getClass().getSimpleName() == "Integer">
@@ -1416,7 +1418,7 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 		     registered later assigns over the bones its animation keyframes and leaves
 		     every other bone to the controllers before it. Additive controllers are still
 		     registered last so they win on shared bones.
-		     The 26.1.2 template does support real additive blending. -->
+		     The 26.3 template does support real additive blending. -->
 		<#list data.getBaseControllers() as ctrl>
 		data.add(new AnimationController<>(this, "${ctrl.name}", ${data.getTransitionTicks(ctrl)}, this::controllerPredicate_${ctrl.name}).setParticleKeyframeHandler(this::spawnKeyframeParticle));
 		</#list>

@@ -17,7 +17,7 @@ repositories {
 group = 'net.nerdypuzzle.geckolib'
 version = new JsonSlurper().parse(file('src/main/resources/plugin.json'))['info']['version']
 
-// MCreator 2026.2 requires Java 25 (use MCreator-bundled JBR via org.gradle.java.home)
+// MCreator 2026.3 requires Java 25 (use MCreator-bundled JBR via org.gradle.java.home)
 java {
     sourceCompatibility = JavaVersion.VERSION_25
     targetCompatibility = JavaVersion.VERSION_25

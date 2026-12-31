@@ -4,6 +4,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 
 import ${package}.init.${JavaModName}BlockEntities;
 <#list animatedblocks as ablock>
@@ -23,5 +24,14 @@ public class ClientListener {
 		event.registerEntityRenderer(${package}.block.entity.AnimatedFallingBlockEntity.TYPE, ${package}.block.renderer.AnimatedFallingBlockRenderer::new);
 		</#if>
 	}
+
+	<#if animatedblocks?filter(ablock -> ablock.tintType != "No tint")?size != 0>
+	@SubscribeEvent
+	public static void registerBlockColors(RegisterColorHandlersEvent.BlockTintSources event) {
+		<#list animatedblocks?filter(ablock -> ablock.tintType != "No tint") as ablock>
+		${package}.block.${ablock.getModElement().getName()}Block.blockColorLoad(event);
+		</#list>
+	}
+	</#if>
 
 }

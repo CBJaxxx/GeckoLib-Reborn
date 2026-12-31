@@ -9,4 +9,12 @@ public class ${name}TileRenderer extends GeoBlockRenderer<${name}TileEntity> {
 	public RenderType getRenderType(${name}TileEntity animatable, ResourceLocation texture, MultiBufferSource bufferSource, float partialTick) {
 		return RenderType.entityTranslucent(getTextureLocation(animatable));
 	}
+
+	<#if data.tintType != "No tint">
+	<#-- GeckoLib models ignore block tints, so apply the registered block color here -->
+	@Override
+	public software.bernie.geckolib.util.Color getRenderColor(${name}TileEntity animatable, float partialTick, int packedLight) {
+		return software.bernie.geckolib.util.Color.ofOpaque(Minecraft.getInstance().getBlockColors().getColor(animatable.getBlockState(), animatable.getLevel(), animatable.getBlockPos(), 0));
+	}
+	</#if>
 }

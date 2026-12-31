@@ -241,7 +241,13 @@ public class ${name}Item extends Item implements GeoItem {
 	</#if>
 
 	<#if data.hasGlow>
-	<@hasGlow data.glowCondition/>
+		<#if hasProcedure(data.glowCondition)>
+		<@hasGlow data.glowCondition/>
+		<#else>
+		@Override public boolean isFoil(ItemStack itemstack) {
+			return true;
+		}
+		</#if>
 	</#if>
 
 	<#if data.destroyAnyBlock>

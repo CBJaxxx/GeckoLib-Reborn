@@ -1052,6 +1052,10 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 		builder = builder.add(Attributes.SPAWN_REINFORCEMENTS_CHANCE);
 		</#if>
 
+		<#if data.aiBase == "Horse"><#-- set by Horse when it spawns, which fails without it -->
+		builder = builder.add(Attributes.JUMP_STRENGTH);
+		</#if>
+
 		return builder;
 	}
 

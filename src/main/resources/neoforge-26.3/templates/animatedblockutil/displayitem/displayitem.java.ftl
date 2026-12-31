@@ -1,3 +1,5 @@
+<#include "../../procedures.java.ftl">
+<#include "../../triggers.java.ftl">
 package ${package}.block.display;
 
 import com.geckolib.animatable.GeoItem;
@@ -46,6 +48,8 @@ public class ${name}DisplayItem extends BlockItem implements GeoItem {
 	public void registerControllers(AnimatableManager.ControllerRegistrar data) {
 		data.add(new AnimationController<>("controller", 0, this::predicate));
 	}
+
+	<@addSpecialInformation data.specialInformation/>
 
 	@Override
 	public AnimatableInstanceCache getAnimatableInstanceCache() {

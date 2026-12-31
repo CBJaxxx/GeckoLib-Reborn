@@ -73,8 +73,8 @@ public class TestControllerCodegen {
         // Also covers per-controller transition ticks: stagger inherits the entity's 4,
         // background overrides it with 0, action with 2, while the built-in movement and
         // procedure controllers always keep the global value.
-        check("26.1.2 emits additiveAnimations() and per-controller transition ticks",
-                collapse(render(registerControllersBody("neoforge-26.1.2"), element)),
+        check("26.3 emits additiveAnimations() and per-controller transition ticks",
+                collapse(render(registerControllersBody("neoforge-26.3"), element)),
                 "data.add(new AnimationController<>(\"stagger\", 4, this::controllerPredicate_stagger).setParticleKeyframeHandler(this::spawnKeyframeParticle)); "
                         + "data.add(new AnimationController<>(\"movement\", 4, this::movementPredicate).setParticleKeyframeHandler(this::spawnKeyframeParticle)); "
                         + "data.add(new AnimationController<>(\"procedure\", 4, this::procedurePredicate).setParticleKeyframeHandler(this::spawnKeyframeParticle)); "
@@ -93,10 +93,10 @@ public class TestControllerCodegen {
         // A looping animation must never be released by the predicate: GeckoLib reports
         // "finished" for a moment at every cycle boundary, and clearing the slot there
         // drops the pose for a frame.
-        for (String generator : List.of("neoforge-26.1.2", "neoforge-1.21.1")) {
+        for (String generator : List.of("neoforge-26.3", "neoforge-1.21.1")) {
             String predicates = render(predicateSection(generator), element);
-            // On 26.1.2 the loop check is part of hasPlayOnceAnimationFinished().
-            String guard = generator.equals("neoforge-26.1.2") ? "if (hasPlayOnceAnimationFinished(" : "!currentAnimationLoops(";
+            // On 26.3 the loop check is part of hasPlayOnceAnimationFinished().
+            String guard = generator.equals("neoforge-26.3") ? "if (hasPlayOnceAnimationFinished(" : "!currentAnimationLoops(";
             check(generator + " predicate guards the release with a loop check",
                     countOccurrences(predicates, guard) + " of "
                             + countOccurrences(predicates, "= \"empty\";\n\t\t\tthis.prevAnim_"),
@@ -124,7 +124,7 @@ public class TestControllerCodegen {
                 names(legacy.getValidControllers()), "[]");
         check("null controller list renders no accessors", render(ACCESSORS, legacy).trim(), "");
         check("null controller list still registers the built-ins",
-                collapse(render(registerControllersBody("neoforge-26.1.2"), legacy)),
+                collapse(render(registerControllersBody("neoforge-26.3"), legacy)),
                 "data.add(new AnimationController<>(\"movement\", 4, this::movementPredicate).setParticleKeyframeHandler(this::spawnKeyframeParticle)); "
                         + "data.add(new AnimationController<>(\"procedure\", 4, this::procedurePredicate).setParticleKeyframeHandler(this::spawnKeyframeParticle));");
 

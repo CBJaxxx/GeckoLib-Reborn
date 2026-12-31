@@ -35,7 +35,7 @@ public class ${name}ItemClient {
 				     it to the brief window an item is actively being "used" (e.g. right-click
 				     held), which is empty for items with no use action - the pose never showed. -->
 				if (!itemStack.isEmpty()) {
-					return (HumanoidModel.ArmPose) ${name}Item.ARM_POSE.getValue();
+					return (HumanoidModel.ArmPose) ${name}Item.ArmPoseHolder.ARM_POSE.getValue();
 				}
 				return HumanoidModel.ArmPose.EMPTY;
 			}

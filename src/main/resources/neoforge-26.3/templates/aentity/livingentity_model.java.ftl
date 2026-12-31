@@ -57,6 +57,6 @@ public class ${name}Model extends DefaultedEntityGeoModel<${name}Entity> {
 
 	@Override
 	public void addAdditionalStateData(${name}Entity animatable, Object relatedObject, GeoRenderState renderState) {
-		renderState.addGeckolibData(TEXTURE, animatable.getTexture());
+		renderState.addGeckolibData(TEXTURE, animatable.getEntityData().get(${name}Entity.TEXTURE));
 	}
 }
