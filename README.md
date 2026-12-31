@@ -31,6 +31,11 @@ Adds GeckoLib animated block/item/entity/armor elements for:
 - Player arms in first person follow hands that are animated in a nested group, and no longer sit in the wrong place on NeoForge 26.1.2 (#59).
 - Animated entities can have their own spawn egg texture.
 - Mods with GeckoLib enabled compile again when they also contain boats, skyboxes, blocks with Java model animations, or animated blocks with energy or fluid storage.
+- Dedicated servers start again with animated items that change the arm pose, and on NeoForge 26.1.2 the game itself starts again with them.
+- Animated blocks: the tint option now colors the block and its item, special information shows its text, and emissive rendering, enchantment power and special information compile on NeoForge 26.1.2.
+- Animated items: the glowing effect works without a condition, and a deleted condition procedure no longer stops the item from generating.
+- NeoForge 26.1.2: entities based on Wolf, Cow, Pig, Chicken, Horse and Ocelot, solid bounding boxes, "fully equipped" armor and armor animation states work.
+- Entities based on Horse can spawn on Forge 1.20.1 and can have an inventory on NeoForge 1.21.1.
 
 ## Custom animation controllers
 

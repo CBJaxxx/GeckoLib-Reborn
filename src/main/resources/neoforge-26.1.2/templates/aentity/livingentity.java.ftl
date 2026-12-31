@@ -208,9 +208,11 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 		this.entityData.set(TEXTURE, texture);
 	}
 
+	<#if extendsClass != "Wolf"><#-- vanilla Wolf has its own getTexture() -->
 	public String getTexture() {
 		return this.entityData.get(TEXTURE);
 	}
+	</#if>
 
 	<#if hasProcedure(data.solidBoundingBox)>
 	@Override
@@ -219,7 +221,7 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 	}
 
 	@Override
-	public boolean canBeCollidedWith() {
+	public boolean canBeCollidedWith(Entity sourceentity) {
 			Entity entity = this;
 			Level world = entity.level();
 			double x = entity.getX();
@@ -634,7 +636,7 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 		<#if data.guiBoundTo?has_content && data.guiBoundTo != "<NONE>">
 		inventory.serialize(valueOutput.child("InventoryCustom"));
 		</#if>
-		valueOutput.putString("Texture", this.getTexture());
+		valueOutput.putString("Texture", this.entityData.get(TEXTURE));
 		<#if data.entityDataEntries?has_content>
 			<#list data.entityDataEntries as entry>
 				<#if entry.value().getClass().getSimpleName() == "Integer">
@@ -1123,6 +1125,11 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 
 		<#if data.aiBase == "Zombie">
 		builder = builder.add(Attributes.SPAWN_REINFORCEMENTS_CHANCE);
+		</#if>
+
+		<#-- TemptGoal reads TEMPT_RANGE and crashes without it; these vanilla bases add a TemptGoal themselves -->
+		<#if ["Chicken", "Cow", "Horse", "Ocelot", "Pig"]?seq_contains(data.aiBase) || (aiblocks?? && aiblocks?seq_contains("follow_item_in_hands"))>
+		builder = builder.add(Attributes.TEMPT_RANGE, 10);
 		</#if>
 
 		return builder;

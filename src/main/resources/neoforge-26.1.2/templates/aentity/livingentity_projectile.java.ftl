@@ -3,7 +3,7 @@
 
 package ${package}.entity;
 
-@OnlyIn(value = Dist.CLIENT, _interface = ItemSupplier.class) public class ${name}EntityProjectile extends AbstractArrow implements ItemSupplier {
+public class ${name}EntityProjectile extends AbstractArrow implements ItemSupplier {
 
 	public static final ItemStack PROJECTILE_ITEM = ${mappedMCItemToItemStackCode(data.rangedAttackItem)};
 
@@ -24,7 +24,7 @@ package ${package}.entity;
 		livingEntity.setArrowCount(livingEntity.getArrowCount() - 1);
 	}
 
-	@Override @OnlyIn(Dist.CLIENT) public ItemStack getItem() {
+	@Override public ItemStack getItem() {
 		return PROJECTILE_ITEM;
 	}
 

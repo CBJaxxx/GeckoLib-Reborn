@@ -204,9 +204,11 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 		this.entityData.set(TEXTURE, texture);
 	}
 
+	<#if extendsClass != "Wolf"><#-- vanilla Wolf has its own getTexture() -->
 	public String getTexture() {
 		return this.entityData.get(TEXTURE);
 	}
+	</#if>
 
 	<#if hasProcedure(data.solidBoundingBox)>
 	@Override
@@ -600,7 +602,7 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 
 	private final CombinedInvWrapper combined = new CombinedInvWrapper(inventory, new EntityHandsInvWrapper(this), new EntityArmorInvWrapper(this));
 
-	public CombinedInvWrapper getInventory() {
+	public CombinedInvWrapper getCombinedInventory() {
 		return combined;
 	}
 
@@ -620,7 +622,7 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
     	<#if data.guiBoundTo?has_content && data.guiBoundTo != "<NONE>">
 		    compound.put("InventoryCustom", inventory.serializeNBT(this.registryAccess()));
 		</#if>
-		compound.putString("Texture", this.getTexture());
+		compound.putString("Texture", this.entityData.get(TEXTURE));
 		<#if data.entityDataEntries?has_content>
 		    <#list data.entityDataEntries as entry>
 			    <#if entry.value().getClass().getSimpleName() == "Integer">

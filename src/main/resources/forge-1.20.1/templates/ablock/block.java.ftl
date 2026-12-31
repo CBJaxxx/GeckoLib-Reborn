@@ -197,7 +197,7 @@ public class ${name}Block extends BaseEntityBlock <#if data.isWaterloggable>impl
 		return ${JavaModName}BlockEntities.${(regname)?upper_case}.get().create(blockPos, blockState);
 	}
 
-	<@addSpecialInformation data.specialInformation, "block." + modid + "." + registryname, true/>
+	<@addSpecialInformation procedure=data.specialInformation isBlock=true/>
 
 	<#if data.displayFluidOverlay>
 	@Override public boolean shouldDisplayFluidOverlay(BlockState state, BlockAndTintGetter world, BlockPos pos, FluidState fluidstate) {
@@ -682,7 +682,7 @@ public class ${name}Block extends BaseEntityBlock <#if data.isWaterloggable>impl
 					<#elseif data.tintType == "Foliage">
 						BiomeColors.getAverageFoliageColor(world, pos) : FoliageColor.getDefaultColor();
 					<#elseif data.tintType == "Water">
-						BiomeColors.getAverageWaterColor(world, pos) : -1;
+						BiomeColors.getAverageWaterColor(world, pos) : 3694022;
 					<#elseif data.tintType == "Sky">
 						Minecraft.getInstance().level.getBiome(pos).value().getSkyColor() : 8562943;
 					<#elseif data.tintType == "Fog">
@@ -694,29 +694,6 @@ public class ${name}Block extends BaseEntityBlock <#if data.isWaterloggable>impl
 			}, ${JavaModName}Blocks.${data.getModElement().getRegistryNameUpper()}.get());
 		}
 
-		<#if data.isItemTinted>
-		@OnlyIn(Dist.CLIENT) public static void itemColorLoad(RegisterColorHandlersEvent.Item event) {
-			event.getItemColors().register((stack, index) -> {
-				<#if data.tintType == "Grass">
-					return GrassColor.get(0.5D, 1.0D);
-				<#elseif data.tintType == "Foliage" || data.tintType == "Default foliage">
-					return FoliageColor.getDefaultColor();
-				<#elseif data.tintType == "Birch foliage">
-					return FoliageColor.getBirchColor();
-				<#elseif data.tintType == "Spruce foliage">
-					return FoliageColor.getEvergreenColor();
-				<#elseif data.tintType == "Water">
-					return 3694022;
-				<#elseif data.tintType == "Sky">
-					return 8562943;
-				<#elseif data.tintType == "Fog">
-					return 12638463;
-				<#else>
-					return 329011;
-				</#if>
-			}, ${JavaModName}Blocks.${data.getModElement().getRegistryNameUpper()}.get());
-		}
-		</#if>
 	</#if>
 
 }

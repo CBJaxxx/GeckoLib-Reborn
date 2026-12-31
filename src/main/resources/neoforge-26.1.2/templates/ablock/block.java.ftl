@@ -95,7 +95,7 @@ public class ${name}Block extends Block implements EntityBlock<#if data.isWaterl
 			.pushReaction(PushReaction.${data.reactionToPushing})
 		</#if>
 		<#if data.emissiveRendering>
-			.hasPostProcess((bs, br, bp) -> true).emissiveRendering((bs, br, bp) -> true)
+			.postProcess((bs, br, bp) -> bp).emissiveRendering((bs, br, bp) -> true)
 		</#if>
 		<#if data.hasTransparency>
 			.isRedstoneConductor((bs, br, bp) -> false)
@@ -164,8 +164,6 @@ public class ${name}Block extends Block implements EntityBlock<#if data.isWaterl
 	public BlockEntity newBlockEntity(BlockPos blockPos, BlockState blockState) {
 		return ${JavaModName}BlockEntities.${(regname)?upper_case}.get().create(blockPos, blockState);
 	}
-
-	<@addSpecialInformation data.specialInformation, "block." + modid + "." + registryname, true/>
 
 	<#if data.displayFluidOverlay>
 	@Override public boolean shouldDisplayFluidOverlay(BlockState state, BlockAndLightGetter world, BlockPos pos, FluidState fluidstate) {
@@ -353,7 +351,7 @@ public class ${name}Block extends Block implements EntityBlock<#if data.isWaterl
 	</#if>
 
 	<#if data.enchantPowerBonus != 0>
-	@Override public float getEnchantPowerBonus(BlockState state, LevelReader world, BlockPos pos) {
+	@Override public float getEnchantPowerBonus(BlockState state, BlockGetter world, BlockPos pos) {
 		return ${data.enchantPowerBonus}f;
 	}
 	</#if>
@@ -528,10 +526,10 @@ public class ${name}Block extends Block implements EntityBlock<#if data.isWaterl
 	</#if>
 
 	<#if hasProcedure(data.onRandomUpdateEvent)>
-	@OnlyIn(Dist.CLIENT) @Override
+	@Override
 	public void animateTick(BlockState blockstate, Level world, BlockPos pos, RandomSource random) {
 		super.animateTick(blockstate, world, pos, random);
-		Player entity = Minecraft.getInstance().player;
+		Entity entity = ${JavaModName}.clientPlayer();
 		int x = pos.getX();
 		int y = pos.getY();
 		int z = pos.getZ();
@@ -628,56 +626,45 @@ public class ${name}Block extends Block implements EntityBlock<#if data.isWaterl
 	</#if>
 
 	<#if data.tintType != "No tint">
-		@OnlyIn(Dist.CLIENT) public static void blockColorLoad(RegisterColorHandlersEvent.Block event) {
-			event.getBlockColors().register((bs, world, pos, index) -> {
+		public static void blockColorLoad(RegisterColorHandlersEvent.BlockTintSources event) {
+			event.getBlockColors().register(
 				<#if data.tintType == "Default foliage">
-					return FoliageColor.getDefaultColor();
+					List.of(BlockTintSources.constant(FoliageColor.FOLIAGE_DEFAULT))
 				<#elseif data.tintType == "Birch foliage">
-					return FoliageColor.getBirchColor();
+					List.of(BlockTintSources.constant(FoliageColor.FOLIAGE_BIRCH))
 				<#elseif data.tintType == "Spruce foliage">
-					return FoliageColor.getEvergreenColor();
-				<#else>
-					return world != null && pos != null ?
-					<#if data.tintType == "Grass">
-						BiomeColors.getAverageGrassColor(world, pos) : GrassColor.get(0.5D, 1.0D);
-					<#elseif data.tintType == "Foliage">
-						BiomeColors.getAverageFoliageColor(world, pos) : FoliageColor.getDefaultColor();
-					<#elseif data.tintType == "Water">
-						BiomeColors.getAverageWaterColor(world, pos) : -1;
-					<#elseif data.tintType == "Sky">
-						Minecraft.getInstance().level.getBiome(pos).value().getSkyColor() : 8562943;
-					<#elseif data.tintType == "Fog">
-						Minecraft.getInstance().level.getBiome(pos).value().getFogColor() : 12638463;
-					<#else>
-						Minecraft.getInstance().level.getBiome(pos).value().getWaterFogColor() : 329011;
-					</#if>
-				</#if>
-			}, ${JavaModName}Blocks.${data.getModElement().getRegistryNameUpper()}.get());
-		}
-
-		<#if data.isItemTinted>
-		@OnlyIn(Dist.CLIENT) public static void itemColorLoad(RegisterColorHandlersEvent.Item event) {
-			event.getItemColors().register((stack, index) -> {
-				<#if data.tintType == "Grass">
-					return GrassColor.get(0.5D, 1.0D);
-				<#elseif data.tintType == "Foliage" || data.tintType == "Default foliage">
-					return FoliageColor.getDefaultColor();
-				<#elseif data.tintType == "Birch foliage">
-					return FoliageColor.getBirchColor();
-				<#elseif data.tintType == "Spruce foliage">
-					return FoliageColor.getEvergreenColor();
+					List.of(BlockTintSources.constant(FoliageColor.FOLIAGE_EVERGREEN))
+				<#elseif data.tintType == "Grass">
+					List.of(BlockTintSources.grass())
+				<#elseif data.tintType == "Foliage">
+					List.of(BlockTintSources.foliage())
 				<#elseif data.tintType == "Water">
-					return 3694022;
+					List.of(BlockTintSources.water())
 				<#elseif data.tintType == "Sky">
-					return 8562943;
+					List.of(new BlockTintSource() {
+						@Override public int color(BlockState state) { return 8562943; }
+						@Override public int colorInWorld(BlockState state, BlockAndTintGetter level, BlockPos pos) {
+							return Minecraft.getInstance().gameRenderer.getMainCamera().attributeProbe().getValue(EnvironmentAttributes.SKY_COLOR, 0);
+						}
+					})
 				<#elseif data.tintType == "Fog">
-					return 12638463;
+					List.of(new BlockTintSource() {
+						@Override public int color(BlockState state) { return 12638463; }
+						@Override public int colorInWorld(BlockState state, BlockAndTintGetter level, BlockPos pos) {
+							return Minecraft.getInstance().gameRenderer.getMainCamera().attributeProbe().getValue(EnvironmentAttributes.FOG_COLOR, 0);
+						}
+					})
 				<#else>
-					return 329011;
-				</#if>
-			}, ${JavaModName}Blocks.${data.getModElement().getRegistryNameUpper()}.get());
+					List.of(new BlockTintSource() {
+						@Override public int color(BlockState state) { return 329011; }
+						@Override public int colorInWorld(BlockState state, BlockAndTintGetter level, BlockPos pos) {
+							return Minecraft.getInstance().gameRenderer.getMainCamera().attributeProbe().getValue(EnvironmentAttributes.WATER_FOG_COLOR, 0);
+						}
+					})
+				</#if>,
+						${JavaModName}Blocks.${data.getModElement().getRegistryNameUpper()}.get()
+			);
 		}
-		</#if>
 	</#if>
 
 }

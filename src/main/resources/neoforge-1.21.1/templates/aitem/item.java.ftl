@@ -66,6 +66,9 @@ public class ${name}Item extends Item implements GeoItem {
 	}
 
 	<#if data.enableArmPose>
+	<#-- In a class of its own: the pose type only exists on the client, and as a field of the
+	     item it stopped dedicated servers from starting -->
+	public static class ArmPoseHolder {
 	public static final EnumProxy<HumanoidModel.ArmPose> ARM_POSE = new EnumProxy<>(HumanoidModel.ArmPose.class, false, (IArmPoseTransformer) (model, entity, arm) -> {
 	    if (arm == HumanoidArm.LEFT) {
         <#list data.armPoseList as pose>
@@ -81,6 +84,7 @@ public class ${name}Item extends Item implements GeoItem {
         </#list>
         }
     });
+	}
 	</#if>
 
     <#if data.enableArmPose || data.disableSwing>
@@ -97,7 +101,7 @@ public class ${name}Item extends Item implements GeoItem {
 	                 it to the brief window an item is actively being "used" (e.g. right-click
 	                 held), which is empty for items with no use action - the pose never showed. -->
 	            if (!itemStack.isEmpty()) {
-	                return (HumanoidModel.ArmPose) ARM_POSE.getValue();
+	                return (HumanoidModel.ArmPose) ArmPoseHolder.ARM_POSE.getValue();
 	            }
 	            return HumanoidModel.ArmPose.EMPTY;
 	        }
@@ -215,7 +219,15 @@ public class ${name}Item extends Item implements GeoItem {
 	}
 	</#if>
 
-	<@hasGlow data.glowCondition/>
+	<#if data.hasGlow>
+		<#if hasProcedure(data.glowCondition)>
+		<@hasGlow data.glowCondition/>
+		<#else>
+		@Override public boolean isFoil(ItemStack itemstack) {
+			return true;
+		}
+		</#if>
+	</#if>
 
 	<#if data.destroyAnyBlock>
 	@Override public boolean isCorrectToolForDrops(ItemStack itemstack, BlockState state) {

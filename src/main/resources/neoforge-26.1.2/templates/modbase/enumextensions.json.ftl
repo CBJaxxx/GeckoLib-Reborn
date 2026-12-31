@@ -29,9 +29,9 @@
 	{
       "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
       "name": "${modid?upper_case}_${pose.getModElement().getRegistryNameUpper()}",
-      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "constructor": "(ZZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
       "parameters": {
-        "class": "${package?replace(".", "/")}/item/${pose.getModElement().getName()}Item",
+        "class": "${package?replace(".", "/")}/item/${pose.getModElement().getName()}Item$ArmPoseHolder",
         "field": "ARM_POSE"
       }
     }<#sep>,
