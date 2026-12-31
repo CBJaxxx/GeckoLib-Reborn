@@ -634,7 +634,7 @@ public class AnimatedEntityGUI extends ModElementGUI<AnimatedEntity> implements 
         spo2.add(PluginPanelUtils.join(FlowLayout.LEFT, 0, 0, modelWidth, new JEmptyBox(7, 7), modelHeight, new JEmptyBox(7, 7), modelShadowSize,
                 new JEmptyBox(7, 7), mountedYOffset, new JEmptyBox(7, 7), disableCollisions));
 
-        spo2.add(HelpUtils.wrapWithHelpButton(this.withEntry("entity/spawn_egg_options"),
+        spo2.add(HelpUtils.wrapWithHelpButton(this.withEntry("geckolib/spawn_egg_options"),
                 L10N.label("elementgui.living_entity.spawn_egg_options")));
         creativeTabs.setPreferredSize(new Dimension(200, 30));
         spo2.add(PluginPanelUtils.join(FlowLayout.LEFT, 5, 0, hasSpawnEgg, spawnEggTexture, spawnEggBaseColor, spawnEggDotColor, creativeTabs));

@@ -6,7 +6,6 @@ package ${package}.block.entity;
 import javax.annotation.Nullable;
 
 import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationState;
 
 public class ${name}TileEntity extends RandomizableContainerBlockEntity implements GeoBlockEntity, WorldlyContainer {
 	private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -21,7 +20,7 @@ public class ${name}TileEntity extends RandomizableContainerBlockEntity implemen
 		super(${JavaModName}BlockEntities.${(regname)?upper_case}.get(), pos, state);
 	}
 
-	private PlayState predicate(AnimationState event) {
+	private PlayState predicate(software.bernie.geckolib.animation.AnimationState event) {
 	    <#if data.hasBlockstates()>
 	    blockstateNew = this.getBlockState().getValue(${name}Block.BLOCKSTATE);
 	    if (blockstateOld != blockstateNew) {
@@ -39,7 +38,7 @@ public class ${name}TileEntity extends RandomizableContainerBlockEntity implemen
 
     String prevAnim = "0";
     boolean resumedAfterLoad = false;
-	private PlayState procedurePredicate(AnimationState event) {
+	private PlayState procedurePredicate(software.bernie.geckolib.animation.AnimationState event) {
 	    String animationprocedure = ("" + this.getBlockState().getValue(${name}Block.ANIMATION));
 
 	    <#-- GeckoLib keeps no record of playback position outside this in-memory controller,
@@ -255,11 +254,7 @@ public class ${name}TileEntity extends RandomizableContainerBlockEntity implemen
 	    private final FluidTank fluidTank = new FluidTank(${data.fluidCapacity}
 		    <#if data.fluidRestrictions?has_content>, fs -> {
 		        <#list data.fluidRestrictions as fluidRestriction>
-                    <#if fluidRestriction.getUnmappedValue().startsWith("CUSTOM:")>
-				        if(fs.getFluid() == ${JavaModName}Fluids.<#if fluidRestriction.getUnmappedValue().endsWith(":Flowing")>FLOWING_</#if>${generator.getRegistryNameForModElement(fluidRestriction.getUnmappedValue()?remove_beginning("CUSTOM:")?remove_ending(":Flowing"))?upper_case}.get()) return true;
-                    <#else>
-				        if(fs.getFluid() == Fluids.${fluidRestriction}) return true;
-                    </#if>
+                    if(fs.getFluid() == ${fluidRestriction}) return true;
                 </#list>
 		            return false;
 	            }

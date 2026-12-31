@@ -5,7 +5,6 @@ import software.bernie.geckolib.animatable.client.GeoRenderProvider;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.animation.PlayState;
 import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
@@ -26,7 +25,7 @@ public class ${name}DisplayItem extends BlockItem implements GeoItem {
 		super(block, settings);
 	}
 
-	private PlayState predicate(AnimationState event) {
+	private PlayState predicate(software.bernie.geckolib.animation.AnimationState event) {
 		<#if data.animateBlockItem>
 		event.getController().setAnimation(RawAnimation.begin().thenLoop("0"));
 		</#if>

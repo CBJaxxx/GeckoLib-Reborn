@@ -27,7 +27,6 @@ import javax.annotation.Nullable;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.Animation;
 import software.bernie.geckolib.animation.AnimationProcessor;
-import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.animation.keyframe.event.ParticleKeyframeEvent;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -1118,7 +1117,7 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 		return builder;
 	}
 
-	private PlayState movementPredicate(AnimationState event) {
+	private PlayState movementPredicate(software.bernie.geckolib.animation.AnimationState event) {
 	      if (this.animationprocedure.equals("empty")) {
 		<#if data.enable2>
 		if ((event.isMoving() || !(event.getLimbSwingAmount() > -0.15F && event.getLimbSwingAmount() < 0.15F))
@@ -1166,7 +1165,7 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 	<#-- Registered as its own controller (after "movement") so it only overlays the bones
 	     its own clip keyframes: bones it leaves untouched keep following whatever the
 	     "movement" controller is playing underneath, instead of snapping to bind pose. -->
-	private PlayState aggressionPredicate(AnimationState event) {
+	private PlayState aggressionPredicate(software.bernie.geckolib.animation.AnimationState event) {
 		if (this.isAggressive() && event.isMoving()<#if data.enable9> && !this.isVehicle()</#if>) {
 			return event.setAndContinue(RawAnimation.begin().thenLoop("${data.animation10}"));
 		}
@@ -1175,7 +1174,7 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 	</#if>
 
 	<#if data.enable4>
-	private PlayState attackingPredicate(AnimationState event) {
+	private PlayState attackingPredicate(software.bernie.geckolib.animation.AnimationState event) {
 		double d1 = this.getX() - this.xOld;
 		double d0 = this.getZ() - this.zOld;
 		float velocity = (float) Math.sqrt(d1 * d1 + d0 * d0);
@@ -1195,7 +1194,7 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
    	}
 	</#if>
 
-	private PlayState procedurePredicate(AnimationState event) {
+	private PlayState procedurePredicate(software.bernie.geckolib.animation.AnimationState event) {
 		AnimationController<?> controller = event.getController();
 		if (!this.procedureAnimations.isStarting() && !this.animationprocedure.equals("empty")) {
 			Animation.LoopType loopType = currentLoopType(controller, this.animationprocedure);
@@ -1249,7 +1248,7 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 	     looping animation indefinitely, and release the controller once a one-shot has
 	     finished so lower-priority controllers get their bones back. -->
 	<#list data.getValidControllers() as ctrl>
-	private PlayState controllerPredicate_${ctrl.name}(AnimationState event) {
+	private PlayState controllerPredicate_${ctrl.name}(software.bernie.geckolib.animation.AnimationState event) {
 		if (this.animation_${ctrl.name}.equals("empty")) {
 			this.prevAnim_${ctrl.name} = "empty";
 			return PlayState.STOP;

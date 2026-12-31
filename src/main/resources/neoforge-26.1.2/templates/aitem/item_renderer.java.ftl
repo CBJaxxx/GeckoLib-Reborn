@@ -42,8 +42,16 @@ public class ${name}ItemRenderer extends GeoItemRenderer<${name}Item> {
 	<#if data.firstPersonArms>
 	@Override
 	public void adjustModelBonesForRender(RenderPassInfo<GeoRenderState> renderPassInfo, BoneSnapshots snapshots) {
-		snapshots.ifPresent("${data.leftArm}", snapshot -> snapshot.skipRender(true));
-		snapshots.ifPresent("${data.rightArm}", snapshot -> snapshot.skipRender(true));
+		hideArm(renderPassInfo, snapshots, "${data.leftArm}");
+		hideArm(renderPassInfo, snapshots, "${data.rightArm}");
+	}
+
+	private static void hideArm(RenderPassInfo<GeoRenderState> renderPassInfo, BoneSnapshots snapshots, String armName) {
+		snapshots.ifPresent(armName, snapshot -> snapshot.skipRender(true));
+		renderPassInfo.model().getBone(armName).ifPresent(arm -> {
+			for (GeoBone bone : AnimUtils.nestedHandBones(arm))
+				snapshots.ifPresent(bone.name(), snapshot -> snapshot.skipRender(true));
+		});
 	}
 
 	private static final class FirstPersonArmLayer extends GeoRenderLayer<${name}Item, GeoItemRenderer.RenderData, GeoRenderState> {
@@ -94,9 +102,12 @@ public class ${name}ItemRenderer extends GeoItemRenderer<${name}Item> {
 
 			PoseStack poseStack = renderPassInfo.poseStack();
 			poseStack.pushPose();
+			// GeckoLib hands over the pose at the bone's pivot, which the arm's own position adds as well
+			bone.translateAwayFromPivotPoint(poseStack);
+			AnimUtils.followNestedBones(poseStack, bone);
 			poseStack.translate((left ? -1.0f : 1.0f) * SCALE_RECIPROCAL, 2.0f * SCALE_RECIPROCAL, 0.0f);
+			// The sleeve is a child of the arm, so it is drawn along with it
 			AnimUtils.submitPartOverBone(arm, bone, poseStack, renderTasks, skin, renderPassInfo.packedLight());
-			AnimUtils.submitPartOverBone(sleeve, bone, poseStack, renderTasks, skin, renderPassInfo.packedLight());
 			poseStack.popPose();
 		}
 	}

@@ -23,6 +23,15 @@ Adds GeckoLib animated block/item/entity/armor elements for:
 4. Restart MCreator
 5. Enable the **GeckoLib** API in workspace settings
 
+## Changes in 7.4.2
+
+- Ores, plants and other features of your mod generate in the world again (#54, #57). The plugin replaced one of MCreator's own files with an empty result.
+- Procedure animations of animated entities are no longer lost or cut short: a looping animation comes back after another one interrupted it, and a one-shot plays over an animation that is set every tick (#55, #58).
+- Attack animations play once for every attack (#56).
+- Player arms in first person follow hands that are animated in a nested group, and no longer sit in the wrong place on NeoForge 26.1.2 (#59).
+- Animated entities can have their own spawn egg texture.
+- Mods with GeckoLib enabled compile again when they also contain boats, skyboxes, blocks with Java model animations, or animated blocks with energy or fluid storage.
+
 ## Custom animation controllers
 
 Animated entities can define extra animation controllers on the **Animations** page,
@@ -47,6 +56,7 @@ produce a workspace that fails to compile.
 
 ```bash
 ./tools/validate-templates.sh        # FreeMarker syntax of every .ftl
+./tools/test-procedure-animations.sh # simulates which procedure animation plays when
 ./tools/test-controller-codegen.sh   # renders the real registerControllers and
                                      # predicate blocks and asserts their output
 ```

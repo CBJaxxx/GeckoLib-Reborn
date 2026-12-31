@@ -73,6 +73,7 @@ public class ${name}ItemRenderer extends GeoItemRenderer<${name}Item> {
 			RenderUtil.rotateMatrixAroundBone(stack, bone);
 			RenderUtil.scaleMatrixForBone(stack, bone);
 			RenderUtil.translateAwayFromPivotPoint(stack, bone);
+			AnimUtils.followNestedBones(stack, bone);
 			ResourceLocation loc = player.getSkin().texture();
 			if (name.equals("${data.leftArm}")) {
 				stack.translate(-1.0f * SCALE_RECIPROCAL, 2.0f * SCALE_RECIPROCAL, 0.0f);

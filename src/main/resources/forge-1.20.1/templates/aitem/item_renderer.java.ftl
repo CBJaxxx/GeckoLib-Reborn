@@ -63,6 +63,7 @@ public class ${name}ItemRenderer extends GeoItemRenderer<${name}Item> {
 			RenderUtils.rotateMatrixAroundBone(stack, bone);
 			RenderUtils.scaleMatrixForBone(stack, bone);
 			RenderUtils.translateAwayFromPivotPoint(stack, bone);
+			AnimUtils.followNestedBones(stack, bone);
 			ResourceLocation loc = player.getSkinTextureLocation();
 			VertexConsumer armBuilder = this.currentBuffer.getBuffer(RenderType.entitySolid(loc));
 			VertexConsumer sleeveBuilder = this.currentBuffer.getBuffer(RenderType.entityTranslucent(loc));

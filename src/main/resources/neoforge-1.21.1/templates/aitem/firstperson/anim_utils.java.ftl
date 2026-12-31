@@ -15,4 +15,38 @@ public class AnimUtils {
 		model.zRot = 0.0f;
 	}
 
+	/**
+	 * Moves the player arm along with the hand when the model animates it in a group nested in
+	 * the arm's group, instead of the arm's group itself. Only the animation is applied: how the
+	 * nested group is rotated at rest is part of the hand that the player arm replaces.
+	 */
+	public static void followNestedBones(PoseStack stack, GeoBone armBone) {
+		java.util.ArrayDeque<GeoBone> nested = new java.util.ArrayDeque<>();
+		for (GeoBone bone = nestedHand(armBone); bone != null; bone = nestedHand(bone)) {
+			software.bernie.geckolib.util.RenderUtil.prepMatrixForBone(stack, bone);
+			nested.push(bone);
+		}
+		for (GeoBone bone : nested) {
+			software.bernie.geckolib.animation.state.BoneSnapshot rest = bone.getInitialSnapshot();
+			if (rest == null)
+				continue;
+			stack.translate(bone.getPivotX() / 16f, bone.getPivotY() / 16f, bone.getPivotZ() / 16f);
+			stack.mulPose(com.mojang.math.Axis.XP.rotation(-rest.getRotX()));
+			stack.mulPose(com.mojang.math.Axis.YP.rotation(-rest.getRotY()));
+			stack.mulPose(com.mojang.math.Axis.ZP.rotation(-rest.getRotZ()));
+			stack.translate(-bone.getPivotX() / 16f, -bone.getPivotY() / 16f, -bone.getPivotZ() / 16f);
+		}
+	}
+
+	/** The nested group that holds the hand's cubes, or null if the given group has cubes itself. */
+	private static GeoBone nestedHand(GeoBone bone) {
+		if (!bone.getCubes().isEmpty())
+			return null;
+		for (GeoBone child : bone.getChildBones()) {
+			if (!child.getCubes().isEmpty() || nestedHand(child) != null)
+				return child;
+		}
+		return null;
+	}
+
 }

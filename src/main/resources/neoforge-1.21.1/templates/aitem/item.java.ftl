@@ -10,7 +10,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import javax.annotation.Nullable;
 
 import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationState;
 
 public class ${name}Item extends Item implements GeoItem {
 	private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -118,7 +117,7 @@ public class ${name}Item extends Item implements GeoItem {
 	}
 	</#if>
 
-	private PlayState idlePredicate(AnimationState event) {
+	private PlayState idlePredicate(software.bernie.geckolib.animation.AnimationState event) {
 		if (this.animationprocedure.equals("empty")) {
 			event.getController().setAnimation(RawAnimation.begin().thenLoop("${data.idle}"));
 		    return PlayState.CONTINUE;
@@ -127,7 +126,7 @@ public class ${name}Item extends Item implements GeoItem {
 	}
 
     String prevAnim = "empty";
-	private PlayState procedurePredicate(AnimationState event) {
+	private PlayState procedurePredicate(software.bernie.geckolib.animation.AnimationState event) {
         if (!this.animationprocedure.equals("empty") && event.getController().getAnimationState() == AnimationController.State.STOPPED || (!this.animationprocedure.equals(prevAnim) && !this.animationprocedure.equals("empty"))) {
 	        if (!this.animationprocedure.equals(prevAnim))
 	            event.getController().forceAnimationReset();

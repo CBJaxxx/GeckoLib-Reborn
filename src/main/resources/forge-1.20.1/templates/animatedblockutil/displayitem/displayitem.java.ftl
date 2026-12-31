@@ -3,7 +3,6 @@ package ${package}.block.display;
 import net.minecraftforge.common.property.Properties;
 
 import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationState;
 
 public class ${name}DisplayItem extends BlockItem implements GeoItem {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -12,7 +11,7 @@ public class ${name}DisplayItem extends BlockItem implements GeoItem {
         super(block, settings);
     }
 
-    private PlayState predicate(AnimationState event) {
+    private PlayState predicate(software.bernie.geckolib.core.animation.AnimationState event) {
         <#if data.animateBlockItem>
             event.getController().setAnimation(RawAnimation.begin().thenLoop("0"));
         </#if>

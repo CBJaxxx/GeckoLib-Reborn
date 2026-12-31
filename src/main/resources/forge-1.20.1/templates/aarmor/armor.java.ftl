@@ -41,7 +41,6 @@ import java.util.function.Consumer;
 import net.minecraft.client.model.Model;
 
 import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationState;
 
 public class ${name}Item extends ArmorItem implements GeoItem {
 	private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -149,7 +148,7 @@ public class ${name}Item extends ArmorItem implements GeoItem {
 		return animation.isEmpty() ? "empty" : animation;
 	}
 
-	private PlayState predicate(AnimationState event) {
+	private PlayState predicate(software.bernie.geckolib.core.animation.AnimationState event) {
 	ItemStack armorStack = (ItemStack) event.getData(DataTickets.ITEMSTACK);
 	if (readGeckoAnim(armorStack).equals("empty")) {
 		event.getController().setAnimation(RawAnimation.begin().thenLoop("${data.idle}"));
@@ -192,7 +191,7 @@ public class ${name}Item extends ArmorItem implements GeoItem {
 		return PlayState.STOP;
 	}
 
-	private PlayState procedurePredicate(AnimationState event) {
+	private PlayState procedurePredicate(software.bernie.geckolib.core.animation.AnimationState event) {
 		ItemStack armorStack = (ItemStack) event.getData(DataTickets.ITEMSTACK);
 		long stackId = GeoItem.getId(armorStack);
 		String animationprocedure = readGeckoAnim(armorStack);
@@ -266,7 +265,7 @@ public class ${name}Item extends ArmorItem implements GeoItem {
 	}
 
 	String prevState = "empty";
-	private PlayState statePredicate(AnimationState event) {
+	private PlayState statePredicate(software.bernie.geckolib.core.animation.AnimationState event) {
 		ItemStack stack = (ItemStack) event.getData(DataTickets.ITEMSTACK);
 		int state = stack.getOrCreateTag().getInt("GeckoLibArmorState");
 		String animation = stateAnimationFor(state);
