@@ -1,0 +1,51 @@
+{
+  "args0": [
+    {
+      "type": "field_data_list_selector",
+      "name": "element",
+      "datalist": "animatedentity",
+      "customEntryProviders": "animatedentity"
+    },
+    {
+      "type": "input_value",
+      "name": "entity",
+      "check": "Entity"
+    },
+    {
+      "type": "input_value",
+      "name": "bones",
+      "check": "String"
+    },
+    {
+      "type": "input_value",
+      "name": "visible",
+      "check": "Boolean"
+    },
+    {
+      "type": "field_checkbox",
+      "name": "children",
+      "checked": true
+    }
+  ],
+  "inputsInline": true,
+  "previousStatement": null,
+  "nextStatement": null,
+  "colour": 364,
+  "mcreator": {
+    "toolbox_id": "geckolib",
+    "toolbox_init": [
+      "<value name=\"entity\"><block type=\"entity_from_deps\"></block></value>",
+      "<value name=\"bones\"><block type=\"text\"><field name=\"TEXT\">bone</field></block></value>",
+      "<value name=\"visible\"><block type=\"logic_boolean\"><field name=\"BOOL\">FALSE</field></block></value>"
+    ],
+    "inputs": [
+      "entity",
+      "bones",
+      "visible"
+    ],
+    "fields": [
+      "element",
+      "children"
+    ]
+  }
+}

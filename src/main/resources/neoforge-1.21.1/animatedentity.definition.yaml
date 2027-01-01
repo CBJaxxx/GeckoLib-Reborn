@@ -8,6 +8,8 @@ base_types:
 global_templates:
   - template: aentity/procedure_animations.java.ftl
     name: "@SRCROOT/@BASEPACKAGEPATH/utils/ProcedureAnimations.java"
+  - template: aentity/hidden_bones.java.ftl
+    name: "@SRCROOT/@BASEPACKAGEPATH/utils/HiddenBones.java"
   - template: aentity/animation_sync_factory.java.ftl
     name: "@SRCROOT/@BASEPACKAGEPATH/init/EntityAnimationFactory.java"
   # Dedicated client registration for animatedentity (MCreator's EntityRenderers only covers livingentity)

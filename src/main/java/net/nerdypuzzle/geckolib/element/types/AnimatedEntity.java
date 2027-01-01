@@ -158,6 +158,23 @@ public class AnimatedEntity extends GeneratableElement
     public String model;
     public String groupName;
 
+    public String animationSwimForward;
+    public boolean enableSwimForward;
+    public String animationSneakWalk;
+    public boolean enableSneakWalk;
+
+    /** The head only follows the look direction while this returns true. Null: always. */
+    public Procedure headMovementCondition;
+
+    /** Runs on the client for every sound, particle and instruction keyframe. */
+    public Procedure onAnimationKeyframe;
+
+    /** Bones the held items are drawn on, empty for none. */
+    public String rightHandBone;
+    public String leftHandBone;
+    public NumberProcedure heldItemScale;
+
+
 
     //animation fields
     public String animation1;
