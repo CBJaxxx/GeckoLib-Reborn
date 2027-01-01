@@ -1,7 +1,8 @@
 {
   "geckolib_reborn_plugin": {
-    "latest": "7.5.0",
+    "latest": "7.6.0",
     "changes": [
+      "(7.6.0) New procedure blocks: dye color of an item, is an item dyed or a dye, nearby entity from UUID, camera type, is an entity the player on this client, and skin type of a player.",
       "(7.5.0) Animated Entities: held items on chosen bones, swim forward and sneak walk animations, a procedure for animation keyframes, a condition for head movement, and a procedure block to show or hide bones.",
       "(7.4.2) Fixed ore and plant generation, lost procedure animations, attack animations and first-person arms, added custom spawn egg textures for Animated Entities.",
       "(7.3.0) Fixed issues with 'synced data' procedure blocks not showing synced data parameters for Animated Entities for both NeoForge 1.21.1 and NeoForge 26.1.2.",
