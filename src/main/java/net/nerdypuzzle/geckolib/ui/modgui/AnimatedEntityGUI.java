@@ -79,6 +79,7 @@ public class AnimatedEntityGUI extends ModElementGUI<AnimatedEntity> implements 
 
     private ProcedureSelector spawningCondition;
     public NumberProcedureSelector visualScale;
+    public NumberProcedureSelector heldItemScale;
     public NumberProcedureSelector boundingBoxScale;
     private ProcedureSelector solidBoundingBox;
 
@@ -236,6 +237,10 @@ public class AnimatedEntityGUI extends ModElementGUI<AnimatedEntity> implements 
     private final JTextField animation8 = new JTextField();
     private final JTextField animation9 = new JTextField();
     private final JTextField animation10 = new JTextField();
+    private final JTextField animationSwimForward = new JTextField();
+    private final JTextField animationSneakWalk = new JTextField();
+    private final JTextField rightHandBone = new JTextField();
+    private final JTextField leftHandBone = new JTextField();
 
     private final JCheckBox enable2 = new JCheckBox();
     private final JCheckBox enable3 = new JCheckBox();
@@ -246,8 +251,12 @@ public class AnimatedEntityGUI extends ModElementGUI<AnimatedEntity> implements 
     private final JCheckBox enable8 = new JCheckBox();
     private final JCheckBox enable9 = new JCheckBox();
     private final JCheckBox enable10 = new JCheckBox();
+    private final JCheckBox enableSwimForward = new JCheckBox();
+    private final JCheckBox enableSneakWalk = new JCheckBox();
 
     private ProcedureSelector finishedDying;
+    private ProcedureSelector headMovementCondition;
+    private ProcedureSelector onAnimationKeyframe;
 
     private final JCheckBox headMovement = L10N.checkbox("elementgui.common.enable", new Object[0]);
     private final JCheckBox eyeHeight = L10N.checkbox("elementgui.animatedentity.eye_height");
@@ -354,6 +363,15 @@ public class AnimatedEntityGUI extends ModElementGUI<AnimatedEntity> implements 
                 L10N.t("elementgui.animatedentity.finished_dying"),
                 Dependency.fromString("x:number/y:number/z:number/world:world/entity:entity"));
 
+        headMovementCondition = new ProcedureSelector(this.withEntry("geckolib/head_movement_condition"), mcreator,
+                L10N.t("elementgui.animatedentity.head_movement_condition"), AbstractProcedureSelector.Side.CLIENT, true,
+                VariableTypeLoader.BuiltInTypes.LOGIC, Dependency.fromString(
+                "x:number/y:number/z:number/world:world/entity:entity")).setDefaultName(
+                L10N.t("condition.common.true")).makeInline();
+        onAnimationKeyframe = new ProcedureSelector(this.withEntry("geckolib/on_animation_keyframe"), mcreator,
+                L10N.t("elementgui.animatedentity.on_animation_keyframe"), AbstractProcedureSelector.Side.CLIENT,
+                Dependency.fromString(
+                "x:number/y:number/z:number/world:world/entity:entity/type:string/effect:string/locator:string"));
         spawningCondition = new ProcedureSelector(this.withEntry("entity/condition_natural_spawning"), mcreator,
                 L10N.t("elementgui.living_entity.condition_natural_spawn"), VariableTypeLoader.BuiltInTypes.LOGIC,
                 Dependency.fromString("x:number/y:number/z:number/world:world")).setDefaultName(
@@ -361,6 +379,10 @@ public class AnimatedEntityGUI extends ModElementGUI<AnimatedEntity> implements 
         visualScale = new NumberProcedureSelector(this.withEntry("geckolib/visual_scale"), mcreator,
                 L10N.t("elementgui.animatedentity.visual_scale"), AbstractProcedureSelector.Side.BOTH,
                 new JSpinner(new SpinnerNumberModel(1, 0.1, 1024, 0.1)), 300, Dependency.fromString(
+                "x:number/y:number/z:number/world:world/entity:entity"));
+        heldItemScale = new NumberProcedureSelector(this.withEntry("geckolib/held_item_scale"), mcreator,
+                L10N.t("elementgui.animatedentity.held_item_scale"), AbstractProcedureSelector.Side.CLIENT,
+                new JSpinner(new SpinnerNumberModel(1, 0.01, 1024, 0.1)), 300, Dependency.fromString(
                 "x:number/y:number/z:number/world:world/entity:entity"));
         boundingBoxScale = new NumberProcedureSelector(this.withEntry("geckolib/bounding_box_scale.md"), mcreator,
                 L10N.t("elementgui.animatedentity.bounding_box_scale"), AbstractProcedureSelector.Side.BOTH,
@@ -924,7 +946,7 @@ public class AnimatedEntityGUI extends ModElementGUI<AnimatedEntity> implements 
         //animations page start
 
         //built in animations panel
-        JPanel animations = new JPanel(new GridLayout(11, 2, 20, 2));
+        JPanel animations = new JPanel(new GridLayout(13, 2, 20, 2));
 
         animations.setBorder(BorderFactory.createTitledBorder(BorderFactory.createLineBorder((Color)UIManager.get("MCreatorLAF.BRIGHT_COLOR"), 1),
                 L10N.t("elementgui.animatedentity.animations_boarder", new Object[0]),
@@ -940,6 +962,10 @@ public class AnimatedEntityGUI extends ModElementGUI<AnimatedEntity> implements 
         animation8.setPreferredSize(new Dimension(180, 30));
         animation9.setPreferredSize(new Dimension(180, 30));
         animation10.setPreferredSize(new Dimension(180, 30));
+        animationSwimForward.setPreferredSize(new Dimension(180, 30));
+        animationSneakWalk.setPreferredSize(new Dimension(180, 30));
+        rightHandBone.setPreferredSize(new Dimension(180, 30));
+        leftHandBone.setPreferredSize(new Dimension(180, 30));
 
         animations.add(HelpUtils.wrapWithHelpButton(this.withEntry("geckolib/idle_animation"),
                 L10N.label("elementgui.animatedentity.idle_animation")));
@@ -965,9 +991,17 @@ public class AnimatedEntityGUI extends ModElementGUI<AnimatedEntity> implements 
                 L10N.label("elementgui.animatedentity.swim_animation")));
         animations.add(PluginPanelUtils.join(enable5, animation5));
 
+        animations.add(HelpUtils.wrapWithHelpButton(this.withEntry("geckolib/swim_forward_animation"),
+                L10N.label("elementgui.animatedentity.swim_forward_animation")));
+        animations.add(PluginPanelUtils.join(enableSwimForward, animationSwimForward));
+
         animations.add(HelpUtils.wrapWithHelpButton(this.withEntry("geckolib/sneak_animation"),
                 L10N.label("elementgui.animatedentity.sneak_animation")));
         animations.add(PluginPanelUtils.join(enable6, animation6));
+
+        animations.add(HelpUtils.wrapWithHelpButton(this.withEntry("geckolib/sneak_walk_animation"),
+                L10N.label("elementgui.animatedentity.sneak_walk_animation")));
+        animations.add(PluginPanelUtils.join(enableSneakWalk, animationSneakWalk));
 
         animations.add(HelpUtils.wrapWithHelpButton(this.withEntry("geckolib/sprint_animation"),
                 L10N.label("elementgui.animatedentity.sprint_animation")));
@@ -1016,31 +1050,61 @@ public class AnimatedEntityGUI extends ModElementGUI<AnimatedEntity> implements 
 
 
         //extra animations panel
-        JPanel extras = new JPanel(new GridLayout(2, 2, 20, 2));
+        JPanel extras = new JPanel();
+        extras.setLayout(new BoxLayout(extras, BoxLayout.Y_AXIS));
 
         extras.setBorder(BorderFactory.createTitledBorder(BorderFactory.createLineBorder((Color)UIManager.get("MCreatorLAF.BRIGHT_COLOR"), 1),
                 L10N.t("elementgui.animatedentity.extras_boarder", new Object[0]),
                 0, 0, this.getFont().deriveFont(12.0F), (Color)UIManager.get("MCreatorLAF.BRIGHT_COLOR")));
 
-        JPanel extras_head = new JPanel(new GridLayout(4, 2, 10, 2));
+        JPanel extras_head = new JPanel(new GridLayout(3, 2, 10, 2));
 
         extras_head.add(HelpUtils.wrapWithHelpButton(this.withEntry("geckolib/head_movement"),
                 L10N.label("elementgui.animatedentity.head_movement")));
         extras_head.add(headMovement);
         extras_head.add(L10N.label("elementgui.animatedentity.group_name"));
         extras_head.add(groupName);
-        extras_head.add(new JEmptyBox()); extras_head.add(new JEmptyBox());
         extras_head.add(HelpUtils.wrapWithHelpButton(this.withEntry("geckolib/attack_interval"),
                 L10N.label("elementgui.animatedentity.attack_interval")));
         extras_head.add(attackRate);
 
+        JPanel extras_procedures = new JPanel(new BorderLayout(10, 2));
+        extras_procedures.add("North", headMovementCondition);
+        extras_procedures.add("Center", onAnimationKeyframe);
+        extras_procedures.setOpaque(false);
+
         extras.add(PluginPanelUtils.centerInPanel(extras_head));
+        extras.add(PluginPanelUtils.centerInPanel(extras_procedures));
+
+        //held items panel
+        JPanel held_items = new JPanel();
+        held_items.setLayout(new BoxLayout(held_items, BoxLayout.Y_AXIS));
+
+        held_items.setBorder(BorderFactory.createTitledBorder(BorderFactory.createLineBorder((Color)UIManager.get("MCreatorLAF.BRIGHT_COLOR"), 1),
+                L10N.t("elementgui.animatedentity.held_items_boarder", new Object[0]),
+                0, 0, this.getFont().deriveFont(12.0F), (Color)UIManager.get("MCreatorLAF.BRIGHT_COLOR")));
+
+        JPanel held_bones = new JPanel(new GridLayout(2, 2, 10, 2));
+
+        held_bones.add(HelpUtils.wrapWithHelpButton(this.withEntry("geckolib/held_item_bones"),
+                L10N.label("elementgui.animatedentity.right_hand_bone")));
+        held_bones.add(rightHandBone);
+        held_bones.add(HelpUtils.wrapWithHelpButton(this.withEntry("geckolib/held_item_bones"),
+                L10N.label("elementgui.animatedentity.left_hand_bone")));
+        held_bones.add(leftHandBone);
+        held_bones.setOpaque(false);
+        held_items.setOpaque(false);
+
+        held_items.add(PluginPanelUtils.centerInPanel(held_bones));
+        held_items.add(PluginPanelUtils.centerInPanel(heldItemScale));
 
         //merge the right side panels
-        JPanel merged_extras = new JPanel(new GridLayout(2, 1, 20, 2));
+        JPanel merged_extras = new JPanel();
+        merged_extras.setLayout(new BoxLayout(merged_extras, BoxLayout.Y_AXIS));
 
         merged_extras.add(animations_extras);
         merged_extras.add(extras);
+        merged_extras.add(held_items);
 
 
         //main displayed panel
@@ -1073,6 +1137,8 @@ public class AnimatedEntityGUI extends ModElementGUI<AnimatedEntity> implements 
         enable8.setOpaque(false);
         enable9.setOpaque(false);
         enable10.setOpaque(false);
+        enableSwimForward.setOpaque(false);
+        enableSneakWalk.setOpaque(false);
 
         disableDeathRotation.setOpaque(false);
         headMovement.setOpaque(false);
@@ -1104,6 +1170,8 @@ public class AnimatedEntityGUI extends ModElementGUI<AnimatedEntity> implements 
         animation8.setEnabled(enable8.isSelected());
         animation9.setEnabled(enable9.isSelected());
         animation10.setEnabled(enable10.isSelected());
+        animationSwimForward.setEnabled(enableSwimForward.isSelected());
+        animationSneakWalk.setEnabled(enableSneakWalk.isSelected());
         groupName.setEnabled(headMovement.isSelected());
         height.setEnabled(eyeHeight.isSelected());
 
@@ -1143,6 +1211,14 @@ public class AnimatedEntityGUI extends ModElementGUI<AnimatedEntity> implements 
             animation10.setEnabled(enable10.isSelected());
         });
 
+        enableSwimForward.addActionListener(actionEvent -> {
+            animationSwimForward.setEnabled(enableSwimForward.isSelected());
+        });
+
+        enableSneakWalk.addActionListener(actionEvent -> {
+            animationSneakWalk.setEnabled(enableSneakWalk.isSelected());
+        });
+
         headMovement.addActionListener(actionEvent -> {
             groupName.setEnabled(headMovement.isSelected());
         });
@@ -1171,9 +1247,12 @@ public class AnimatedEntityGUI extends ModElementGUI<AnimatedEntity> implements 
         onPlayerCollidesWith.refreshListKeepSelected(null);
         onInitialSpawn.refreshListKeepSelected(null);
         finishedDying.refreshListKeepSelected(null);
+        headMovementCondition.refreshListKeepSelected(null);
+        onAnimationKeyframe.refreshListKeepSelected(null);
 
         spawningCondition.refreshListKeepSelected(null);
         visualScale.refreshListKeepSelected(null);
+        heldItemScale.refreshListKeepSelected(null);
         boundingBoxScale.refreshListKeepSelected(null);
         solidBoundingBox.refreshListKeepSelected(null);
 
@@ -1244,6 +1323,10 @@ public class AnimatedEntityGUI extends ModElementGUI<AnimatedEntity> implements 
         animation8.setText(livingEntity.animation8);
         animation9.setText(livingEntity.animation9);
         animation10.setText(livingEntity.animation10);
+        animationSwimForward.setText(livingEntity.animationSwimForward);
+        animationSneakWalk.setText(livingEntity.animationSneakWalk);
+        rightHandBone.setText(livingEntity.rightHandBone);
+        leftHandBone.setText(livingEntity.leftHandBone);
         enable2.setSelected(livingEntity.enable2);
         enable3.setSelected(livingEntity.enable3);
         enable4.setSelected(livingEntity.enable4);
@@ -1253,10 +1336,15 @@ public class AnimatedEntityGUI extends ModElementGUI<AnimatedEntity> implements 
         enable8.setSelected(livingEntity.enable8);
         enable9.setSelected(livingEntity.enable9);
         enable10.setSelected(livingEntity.enable10);
+        enableSwimForward.setSelected(livingEntity.enableSwimForward);
+        enableSneakWalk.setSelected(livingEntity.enableSneakWalk);
         animationControllers.setEntries(
                 livingEntity.animationControllers == null ? List.of() : livingEntity.animationControllers);
         //
         finishedDying.setSelectedProcedure(livingEntity.finishedDying);
+        headMovementCondition.setSelectedProcedure(livingEntity.headMovementCondition);
+        onAnimationKeyframe.setSelectedProcedure(livingEntity.onAnimationKeyframe);
+        heldItemScale.setSelectedProcedure(livingEntity.heldItemScale);
         headMovement.setSelected(livingEntity.headMovement);
         groupName.setText(livingEntity.groupName);
         lerp.setValue(livingEntity.lerp);
@@ -1406,6 +1494,8 @@ public class AnimatedEntityGUI extends ModElementGUI<AnimatedEntity> implements 
         animation8.setEnabled(enable8.isSelected());
         animation9.setEnabled(enable9.isSelected());
         animation10.setEnabled(enable10.isSelected());
+        animationSwimForward.setEnabled(enableSwimForward.isSelected());
+        animationSneakWalk.setEnabled(enableSneakWalk.isSelected());
 
         groupName.setEnabled(headMovement.isSelected());
         height.setEnabled(eyeHeight.isSelected());
@@ -1428,6 +1518,10 @@ public class AnimatedEntityGUI extends ModElementGUI<AnimatedEntity> implements 
         livingEntity.animation8 = animation8.getText();
         livingEntity.animation9 = animation9.getText();
         livingEntity.animation10 = animation10.getText();
+        livingEntity.animationSwimForward = animationSwimForward.getText();
+        livingEntity.animationSneakWalk = animationSneakWalk.getText();
+        livingEntity.rightHandBone = rightHandBone.getText().trim();
+        livingEntity.leftHandBone = leftHandBone.getText().trim();
         livingEntity.enable2 = enable2.isSelected();
         livingEntity.enable3 = enable3.isSelected();
         livingEntity.enable4 = enable4.isSelected();
@@ -1437,9 +1531,14 @@ public class AnimatedEntityGUI extends ModElementGUI<AnimatedEntity> implements 
         livingEntity.enable8 = enable8.isSelected();
         livingEntity.enable9 = enable9.isSelected();
         livingEntity.enable10 = enable10.isSelected();
+        livingEntity.enableSwimForward = enableSwimForward.isSelected();
+        livingEntity.enableSneakWalk = enableSneakWalk.isSelected();
         livingEntity.animationControllers = animationControllers.getEntries();
         //
         livingEntity.finishedDying = finishedDying.getSelectedProcedure();
+        livingEntity.headMovementCondition = headMovementCondition.getSelectedProcedure();
+        livingEntity.onAnimationKeyframe = onAnimationKeyframe.getSelectedProcedure();
+        livingEntity.heldItemScale = heldItemScale.getSelectedProcedure();
         livingEntity.headMovement = headMovement.isSelected();
         livingEntity.groupName = groupName.getText();
         livingEntity.lerp = (int) lerp.getValue();

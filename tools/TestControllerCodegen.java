@@ -128,6 +128,18 @@ public class TestControllerCodegen {
                 "data.add(new AnimationController<>(\"movement\", 4, this::movementPredicate).setParticleKeyframeHandler(this::spawnKeyframeParticle)); "
                         + "data.add(new AnimationController<>(\"procedure\", 4, this::procedurePredicate).setParticleKeyframeHandler(this::spawnKeyframeParticle));");
 
+        // With a keyframe procedure, every controller reports sounds and instructions as well.
+        AnimatedEntity keyframes = new AnimatedEntity(null);
+        keyframes.onAnimationKeyframe = new net.mcreator.element.parts.procedure.Procedure("test");
+        for (String generator : List.of("forge-1.20.1", "neoforge-1.21.1", "neoforge-26.1.2")) {
+            String controllers = render(registerControllersBody(generator), keyframes);
+            int count = countOccurrences(controllers, "data.add(");
+            check(generator + " reports sound and instruction keyframes from every controller",
+                    countOccurrences(controllers, ".setSoundKeyframeHandler(this::onSoundKeyframe)") + "/"
+                            + countOccurrences(controllers, ".setCustomInstructionKeyframeHandler(this::onInstructionKeyframe)"),
+                    count + "/" + count);
+        }
+
         System.out.println(failures == 0 ? "All checks passed." : failures + " check(s) FAILED.");
         if (failures > 0)
             System.exit(1);
@@ -237,7 +249,8 @@ public class TestControllerCodegen {
         model.put("name", "TestMob");
 
         StringWriter writer = new StringWriter();
-        new Template("fragment", new StringReader(source), configuration).process(model, writer);
+        new Template("fragment",
+                new StringReader("<#function hasProcedure object=\"\"><#return object?has_content></#function>" + source), configuration).process(model, writer);
         return writer.toString();
     }
 

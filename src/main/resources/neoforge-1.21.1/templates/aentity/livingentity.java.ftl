@@ -15,6 +15,7 @@
 package ${package}.entity;
 
 import ${package}.utils.ProcedureAnimations;
+import ${package}.utils.HiddenBones;
 
 import net.minecraft.nbt.Tag;
 import net.minecraft.sounds.SoundEvent;
@@ -28,6 +29,8 @@ import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.Animation;
 import software.bernie.geckolib.animation.AnimationProcessor;
 import software.bernie.geckolib.animation.keyframe.event.ParticleKeyframeEvent;
+import software.bernie.geckolib.animation.keyframe.event.SoundKeyframeEvent;
+import software.bernie.geckolib.animation.keyframe.event.CustomInstructionKeyframeEvent;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -56,6 +59,8 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
     public static final EntityDataAccessor<String> ANIMATION = SynchedEntityData.defineId(
       ${name}Entity.class, EntityDataSerializers.STRING);
     public static final EntityDataAccessor<String> TEXTURE = SynchedEntityData.defineId(
+      ${name}Entity.class, EntityDataSerializers.STRING);
+    public static final EntityDataAccessor<String> HIDDEN_BONES = SynchedEntityData.defineId(
       ${name}Entity.class, EntityDataSerializers.STRING);
 	<#-- One synched slot per custom controller, so procedures can drive each
 	     controller independently and the value reaches the rendering client. -->
@@ -190,6 +195,7 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 		builder.define(SHOOT, false);
 	    builder.define(ANIMATION, "");
 		builder.define(TEXTURE, "${data.mobModelTexture?replace(".png", "")}");
+		builder.define(HIDDEN_BONES, "");
 		<#list data.getValidControllers() as ctrl>
 		builder.define(ANIMATION_${ctrl.name?upper_case}, "undefined");
 		</#list>
@@ -202,6 +208,11 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 
 	public void setTexture(String texture) {
 		this.entityData.set(TEXTURE, texture);
+	}
+
+	/** Shows or hides bones of the model, separated by commas, for everyone who sees this entity. */
+	public void setBoneVisible(String bones, boolean visible, boolean children) {
+		this.entityData.set(HIDDEN_BONES, HiddenBones.change(this.entityData.get(HIDDEN_BONES), bones, visible, children));
 	}
 
 	<#if extendsClass != "Wolf"><#-- vanilla Wolf has its own getTexture() -->
@@ -623,6 +634,7 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 		    compound.put("InventoryCustom", inventory.serializeNBT(this.registryAccess()));
 		</#if>
 		compound.putString("Texture", this.entityData.get(TEXTURE));
+		compound.putString("HiddenBones", this.entityData.get(HIDDEN_BONES));
 		<#if data.entityDataEntries?has_content>
 		    <#list data.entityDataEntries as entry>
 			    <#if entry.value().getClass().getSimpleName() == "Integer">
@@ -654,6 +666,7 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 		</#if>
 		if (compound.contains("Texture"))
 		    this.setTexture(compound.getString("Texture"));
+		this.entityData.set(HIDDEN_BONES, compound.getString("HiddenBones"));
 		this.procedureAnimations.load(compound.getString("AnimationProcedure"));
 		this.animationprocedure = this.procedureAnimations.animation();
 		this.entityData.set(ANIMATION, this.procedureAnimations.save());
@@ -1121,6 +1134,17 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 
 	private PlayState movementPredicate(software.bernie.geckolib.animation.AnimationState event) {
 	      if (this.animationprocedure.equals("empty")) {
+		<#if data.enableSwimForward && data.animationSwimForward?has_content>
+		<#-- isMoving() stays false at the low speeds mobs have in water -->
+		if (this.isInWaterOrBubble() && (event.isMoving() || Math.abs(event.getLimbSwingAmount()) > 0.03F) && !this.isDeadOrDying()) {
+			return event.setAndContinue(RawAnimation.begin().thenLoop("${data.animationSwimForward}"));
+		}
+		</#if>
+		<#if data.enableSneakWalk && data.animationSneakWalk?has_content>
+		if (this.isShiftKeyDown() && (event.isMoving() || !(event.getLimbSwingAmount() > -0.15F && event.getLimbSwingAmount() < 0.15F)) && !this.isDeadOrDying()) {
+			return event.setAndContinue(RawAnimation.begin().thenLoop("${data.animationSneakWalk}"));
+		}
+		</#if>
 		<#if data.enable2>
 		if ((event.isMoving() || !(event.getLimbSwingAmount() > -0.15F && event.getLimbSwingAmount() < 0.15F))
 		<#if data.enable8>&& this.onGround()</#if> <#if data.enable9>&& !this.isVehicle()</#if>
@@ -1412,6 +1436,10 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 
 	@Override
 	public void registerControllers(AnimatableManager.ControllerRegistrar data) {
+		<#assign keyframeProcedure = "">
+		<#if hasProcedure(data.onAnimationKeyframe)>
+		<#assign keyframeProcedure = ".setSoundKeyframeHandler(this::onSoundKeyframe).setCustomInstructionKeyframeHandler(this::onInstructionKeyframe)">
+		</#if>
 		<#-- GeckoLib 4.9.2 has no additiveAnimations() - true additive blending was only
 		     added in GeckoLib 5, so there is deliberately no such call below. On this
 		     generator the additive flag degrades to layering order only: a controller
@@ -1420,18 +1448,18 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 		     registered last so they win on shared bones.
 		     The 26.1.2 template does support real additive blending. -->
 		<#list data.getBaseControllers() as ctrl>
-		data.add(new AnimationController<>(this, "${ctrl.name}", ${data.getTransitionTicks(ctrl)}, this::controllerPredicate_${ctrl.name}).setParticleKeyframeHandler(this::spawnKeyframeParticle));
+		data.add(new AnimationController<>(this, "${ctrl.name}", ${data.getTransitionTicks(ctrl)}, this::controllerPredicate_${ctrl.name}).setParticleKeyframeHandler(this::spawnKeyframeParticle)${keyframeProcedure});
 		</#list>
-		data.add(new AnimationController<>(this, "movement", ${data.lerp}, this::movementPredicate).setParticleKeyframeHandler(this::spawnKeyframeParticle));
+		data.add(new AnimationController<>(this, "movement", ${data.lerp}, this::movementPredicate).setParticleKeyframeHandler(this::spawnKeyframeParticle)${keyframeProcedure});
 		<#if data.enable10>
-		data.add(new AnimationController<>(this, "aggression", ${data.lerp}, this::aggressionPredicate).setParticleKeyframeHandler(this::spawnKeyframeParticle));
+		data.add(new AnimationController<>(this, "aggression", ${data.lerp}, this::aggressionPredicate).setParticleKeyframeHandler(this::spawnKeyframeParticle)${keyframeProcedure});
 		</#if>
 		<#if data.enable4>
-		data.add(new AnimationController<>(this, "attacking", ${data.lerp}, this::attackingPredicate).setParticleKeyframeHandler(this::spawnKeyframeParticle));
+		data.add(new AnimationController<>(this, "attacking", ${data.lerp}, this::attackingPredicate).setParticleKeyframeHandler(this::spawnKeyframeParticle)${keyframeProcedure});
 		</#if>
-                data.add(new AnimationController<>(this, "procedure", ${data.lerp}, this::procedurePredicate).setParticleKeyframeHandler(this::spawnKeyframeParticle));
+                data.add(new AnimationController<>(this, "procedure", ${data.lerp}, this::procedurePredicate).setParticleKeyframeHandler(this::spawnKeyframeParticle)${keyframeProcedure});
 		<#list data.getAdditiveControllers() as ctrl>
-		data.add(new AnimationController<>(this, "${ctrl.name}", ${data.getTransitionTicks(ctrl)}, this::controllerPredicate_${ctrl.name}).setParticleKeyframeHandler(this::spawnKeyframeParticle));
+		data.add(new AnimationController<>(this, "${ctrl.name}", ${data.getTransitionTicks(ctrl)}, this::controllerPredicate_${ctrl.name}).setParticleKeyframeHandler(this::spawnKeyframeParticle)${keyframeProcedure});
 		</#list>
 	}
 
@@ -1447,9 +1475,36 @@ public class ${name}Entity extends ${extendsClass} <#if data.ranged>implements R
 		ResourceLocation id = ResourceLocation.tryParse(effect);
 		if (id != null && BuiltInRegistries.PARTICLE_TYPE.get(id) instanceof SimpleParticleType particle)
 			this.level().addParticle(particle, this.getX(), this.getY() + this.getBbHeight() * 0.5, this.getZ(), 0, 0, 0);
+		<#-- with a procedure, effect names can be made up for the procedure alone -->
+		<#if !hasProcedure(data.onAnimationKeyframe)>
 		else if (UNKNOWN_PARTICLE_EFFECTS.add(effect))
 			${JavaModName}.LOGGER.warn("Particle keyframe effect \"{}\" in ${name} animations is not a registered particle id, so nothing is spawned", effect);
+		</#if>
+		<#if hasProcedure(data.onAnimationKeyframe)>
+		onAnimationKeyframe("particle", effect, event.getKeyframeData().getLocator());
+		</#if>
 	}
+
+	<#if hasProcedure(data.onAnimationKeyframe)>
+	private void onSoundKeyframe(SoundKeyframeEvent<${name}Entity> event) {
+		onAnimationKeyframe("sound", event.getKeyframeData().getSound(), "");
+	}
+
+	private void onInstructionKeyframe(CustomInstructionKeyframeEvent<${name}Entity> event) {
+		onAnimationKeyframe("instruction", event.getKeyframeData().getInstructions(), "");
+	}
+
+	/** Only called on the client, for entities that are being drawn. */
+	private void onAnimationKeyframe(String type, String effect, @Nullable String locatorName) {
+		double x = this.getX();
+		double y = this.getY();
+		double z = this.getZ();
+		Entity entity = this;
+		Level world = this.level();
+		String locator = locatorName == null ? "" : locatorName;
+		<@procedureOBJToCode data.onAnimationKeyframe/>
+	}
+	</#if>
 
 	@Override
 	public AnimatableInstanceCache getAnimatableInstanceCache() {

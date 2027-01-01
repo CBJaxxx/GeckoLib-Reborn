@@ -23,6 +23,17 @@ Adds GeckoLib animated block/item/entity/armor elements for:
 4. Restart MCreator
 5. Enable the **GeckoLib** API in workspace settings
 
+## Changes in 7.5.0
+
+All of these are for animated entities, on every generator:
+
+- Held items: name the bones for the right and left hand on the **Animations** page and the entity shows what it holds there, at a scale you choose (a number or a procedure).
+- Two more built-in animations: **swim forward** and **sneak walk**, for moving in water and moving while sneaking.
+- **On animation keyframe**: a procedure that runs at every sound, particle and instruction keyframe, with the texts `type`, `effect` and `locator`. It runs on the client.
+- **Head movement condition**: a procedure that decides when the head follows the look direction.
+- New procedure block to show or hide bones, with or without what is attached to them. Everyone sees the change and it is saved with the entity.
+- A visual scale procedure that uses the entity compiles on NeoForge.
+
 ## Changes in 7.4.2
 
 - Ores, plants and other features of your mod generate in the world again (#54, #57). The plugin replaced one of MCreator's own files with an empty result.

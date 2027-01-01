@@ -1,3 +1,4 @@
+<#include "../procedures.java.ftl">
 package ${package}.entity.model;
 
 <#assign modelFile = data.model>
@@ -13,6 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 import ${package}.entity.${name}Entity;
+import net.minecraft.world.level.Level;
 
 public class ${name}Model extends GeoModel<${name}Entity> {
 	private static final ResourceLocation MODEL_ENTITY = ResourceLocation.fromNamespaceAndPath("${modid}", "geo/entity/${modelFile}");
@@ -43,7 +45,7 @@ public class ${name}Model extends GeoModel<${name}Entity> {
 	@Override
 	public void setCustomAnimations(${name}Entity animatable, long instanceId, software.bernie.geckolib.core.animation.AnimationState<${name}Entity> animationState) {
 		CoreGeoBone head = this.getAnimationProcessor().getBone("${data.groupName}");
-		if (head != null) {
+		if (head != null<#if hasProcedure(data.headMovementCondition)> && headMovement(animatable)</#if>) {
 			EntityModelData entityData = animationState.getData(DataTickets.ENTITY_MODEL_DATA);
 			if (entityData != null) {
 				head.setRotX(entityData.headPitch() * Mth.DEG_TO_RAD);
@@ -51,5 +53,15 @@ public class ${name}Model extends GeoModel<${name}Entity> {
 			}
 		}
 	}
+	<#if hasProcedure(data.headMovementCondition)>
+
+	private static boolean headMovement(${name}Entity entity) {
+		Level world = entity.level();
+		double x = entity.getX();
+		double y = entity.getY();
+		double z = entity.getZ();
+		return <@procedureOBJToConditionCode data.headMovementCondition/>;
+	}
+	</#if>
 	</#if>
 }
