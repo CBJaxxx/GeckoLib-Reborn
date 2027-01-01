@@ -23,6 +23,14 @@ Adds GeckoLib animated block/item/entity/armor elements for:
 4. Restart MCreator
 5. Enable the **GeckoLib** API in workspace settings
 
+## Changes in 7.6.0
+
+New procedure blocks in the GeckoLib category, on every generator:
+
+- **Dye color of an item** as text (`#RRGGBB`), and **is an item dyed or a dye**.
+- **Entity with a UUID** within a radius of a position, on the client and the server.
+- **Camera type**, **is this the player on this client** and **skin type of a player** (`default` or `slim`). These know the answer on the client only. On a server they are safe to run and return false, or `null` as text for the skin type.
+
 ## Changes in 7.5.0
 
 All of these are for animated entities, on every generator:
